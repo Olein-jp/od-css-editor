@@ -19,8 +19,8 @@ msgid "4 spaces"
 msgstr "スペース 4 個"
 
 #: od-css-editor.php
-msgid "A CodeMirror editor for Additional CSS in the WordPress Site Editor."
-msgstr "WordPress サイトエディターの追加 CSS を CodeMirror で編集します。"
+msgid "A CodeMirror editor for site-wide Additional CSS in WordPress block editors."
+msgstr "WordPress のブロックエディターから、サイト全体の追加 CSS を CodeMirror で編集します。"
 
 #: src/editor-modal.tsx:102
 msgid "Additional CSS changed elsewhere. Copy your draft if needed, then reopen the editor to work from the current CSS."
@@ -153,6 +153,10 @@ msgstr "診断結果はありません"
 #: src/editor-modal.tsx:123 src/index.tsx:15
 msgid "OD CSS Editor"
 msgstr "OD CSS Editor"
+
+#: src/index.tsx
+msgid "OD CSS Editor — Site-wide Additional CSS"
+msgstr "OD CSS Editor — サイト全体の追加 CSS"
 
 #: src/index.tsx:23
 msgid "Open CSS Editor"

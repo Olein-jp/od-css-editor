@@ -9,13 +9,22 @@ import { registerPlugin } from '@wordpress/plugins';
 import { useGlobalStylesAdapter } from './global-styles';
 import './style.css';
 
+declare global {
+	interface Window {
+		odCSSEditorSettings: { isSiteEditor: boolean };
+	}
+}
+
 const EditorModal = lazy( () => import( './editor-modal' ) );
 
 function EditorLaunchers( { css, apply }: Pick< ReturnType< typeof useGlobalStylesAdapter >, 'css' | 'apply' > ) {
 	const [ session, setSession ] = useState< string | null >( null );
 	const [ commandRequested, setCommandRequested ] = useState( false );
 	const paletteOpen = useSelect( ( select ) => select( commands ).isOpen(), [] );
-	const title = __( 'OD CSS Editor', 'od-css-editor' );
+	const { isSiteEditor } = window.odCSSEditorSettings;
+	const title = isSiteEditor
+		? __( 'OD CSS Editor', 'od-css-editor' )
+		: __( 'OD CSS Editor — Site-wide Additional CSS', 'od-css-editor' );
 
 	useCommand( {
 		name: 'od-css-editor/open',
@@ -38,16 +47,18 @@ function EditorLaunchers( { css, apply }: Pick< ReturnType< typeof useGlobalStyl
 
 	return (
 		<>
-			<PluginSidebar name="global-css" title={ title } icon={ code }>
-				<PanelRow className="od-css-editor-launcher">
-					<Button variant="primary" onClick={ () => setSession( css ) }>
-						{ __( 'Open CSS Editor', 'od-css-editor' ) }
-					</Button>
-				</PanelRow>
-			</PluginSidebar>
+			{ isSiteEditor && (
+				<PluginSidebar name="global-css" title={ title } icon={ code }>
+					<PanelRow className="od-css-editor-launcher">
+						<Button variant="primary" onClick={ () => setSession( css ) }>
+							{ __( 'Open CSS Editor', 'od-css-editor' ) }
+						</Button>
+					</PanelRow>
+				</PluginSidebar>
+			) }
 			{ session !== null && (
 				<Suspense fallback={ <span className="screen-reader-text" role="status">{ __( 'Loading CSS editor…', 'od-css-editor' ) }</span> }>
-					<EditorModal original={ session } apply={ apply } close={ () => setSession( null ) } />
+					<EditorModal title={ title } original={ session } apply={ apply } close={ () => setSession( null ) } />
 				</Suspense>
 			) }
 		</>

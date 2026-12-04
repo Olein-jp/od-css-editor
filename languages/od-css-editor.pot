@@ -15,7 +15,7 @@ msgid "4 spaces"
 msgstr ""
 
 #: od-css-editor.php
-msgid "A CodeMirror editor for Additional CSS in the WordPress Site Editor."
+msgid "A CodeMirror editor for site-wide Additional CSS in WordPress block editors."
 msgstr ""
 
 #: src/editor-modal.tsx:102
@@ -148,6 +148,10 @@ msgstr ""
 
 #: src/editor-modal.tsx:123 src/index.tsx:15
 msgid "OD CSS Editor"
+msgstr ""
+
+#: src/index.tsx
+msgid "OD CSS Editor — Site-wide Additional CSS"
 msgstr ""
 
 #: src/index.tsx:23

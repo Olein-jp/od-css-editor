@@ -12,3 +12,13 @@
 公開 API の `useCommand` で「OD CSS Editor」を登録する。対象のグローバルスタイルを編集できる場合にコマンドを提供し、パレットが閉じてから共通の編集モーダルを開く。WordPress 標準のフォーカス復帰を利用する。
 
 [WordPress のコマンドパレット API](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-commands/)
+
+## 投稿・固定ページのブロックエディター
+
+- 編集対象はサイトエディターと同じ、現在のブロックテーマのグローバルスタイルにある追加 CSS。既存データの移行は不要。
+- 投稿と固定ページではコマンドパレットからモーダルを開く。コマンド名とモーダルの見出しに「サイト全体の追加 CSS」を表示する。サイトエディターではトップバーからの起動経路も利用できる。
+- `edit_theme_options`、`edit_css`、グローバルスタイルの更新可否を確認する。投稿や固定ページを編集できるアカウントでも、追加 CSS の権限がなければコマンドを表示しない。
+- 「適用」後は現在の画面でプレビューし、WordPress 標準の保存確認の「グローバルスタイル」で永続化する。適用時に最新のスタイルを読み直して追加 CSS だけを更新する。同じ CSS がモーダル起動後に別の操作で変更された場合は競合として扱う。他のグローバルスタイルと投稿本文はそれぞれの編集状態を保持する。
+- E2E では投稿・固定ページのコマンド起動、編集対象の表示、プレビュー、標準保存、フロントエンドへの反映、権限不足を確認する。サイトエディターの既存の起動・保存も検証する。
+
+[Issue #41](https://github.com/Olein-jp/od-css-editor/issues/41) · [WordPress エディターのエンティティ設計](https://developer.wordpress.org/block-editor/explanations/architecture/entities/)

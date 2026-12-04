@@ -8,13 +8,15 @@ Stable tag: 0.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A CodeMirror editor for Additional CSS in the WordPress Site Editor.
+A CodeMirror editor for site-wide Additional CSS in WordPress block editors.
 
 == Description ==
 
 OD CSS Editor provides an editing workspace with fullscreen mode, CSS syntax highlighting, search and replace, diagnostics, and WordPress preset and CSS variable autocomplete.
 
 Open the Site Editor in edit mode, select the OD CSS Editor toolbar icon, and choose Open CSS Editor. You can also search for OD CSS Editor in the Command Palette to open it directly. If you unpin the icon, use Options → Panels in the Site Editor. Apply the draft to preview your CSS and use the Site Editor's Save action to publish it.
+
+In the post or page block editor, search for “OD CSS Editor — Site-wide Additional CSS” in the Command Palette. The editor previews the change and lists it under Global Styles in the WordPress save confirmation.
 
 == Installation ==
 

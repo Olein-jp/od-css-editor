@@ -20,9 +20,9 @@ function usePreferences() {
 	return [ preferences, ( values: Partial< Preferences > ) => set( scope, 'editor', { ...preferences, ...values } ) ] as const;
 }
 
-type Props = { original: string; apply: ReturnType< typeof useGlobalStylesAdapter >[ 'apply' ]; close: () => void };
+type Props = { title: string; original: string; apply: ReturnType< typeof useGlobalStylesAdapter >[ 'apply' ]; close: () => void };
 
-export default function EditorModal( { original, apply, close }: Props ) {
+export default function EditorModal( { title, original, apply, close }: Props ) {
 	const [ draft, setDraft ] = useState( original );
 	const [ fullscreen, setFullscreen ] = useState( false );
 	const [ settings, showSettings ] = useState( false );
@@ -120,7 +120,7 @@ export default function EditorModal( { original, apply, close }: Props ) {
 	}
 
 	return (
-		<Modal title={ __( 'OD CSS Editor', 'od-css-editor' ) }
+		<Modal title={ title }
 			className={ `od-css-editor-modal${ fullscreen ? ' is-fullscreen' : '' }` }
 			onRequestClose={ requestClose } shouldCloseOnClickOutside={ false } shouldCloseOnEsc={ false }
 			isDismissible={ false } headerActions={ <Button size="compact" icon={ closeIcon } label={ __( 'Close', 'od-css-editor' ) } onClick={ requestClose } /> }

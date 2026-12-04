@@ -35,6 +35,23 @@ async function open( page: Page ) {
 	await expect( editor( page ) ).toBeFocused();
 }
 
+async function openPublishedDocument( page: Page, type: 'post' | 'page' ) {
+	await page.goto( `/wp-admin/edit.php?post_status=publish&post_type=${ type }` );
+	await page.locator( 'a.row-title' ).first().click();
+	await page.waitForFunction( ( expected ) => ( window as any ).wp?.data?.select( 'core/editor' )?.getCurrentPostType() === expected, type );
+	const guide = page.getByRole( 'dialog' ).getByRole( 'button', { name: /^(Close|Get started)$/ } ).first();
+	if ( await guide.isVisible() ) {
+		await guide.click();
+	}
+}
+
+async function searchPalette( page: Page ) {
+	await page.keyboard.press( 'ControlOrMeta+k' );
+	const palette = page.getByRole( 'dialog', { name: 'Command palette' } );
+	await palette.getByRole( 'combobox' ).fill( 'OD CSS Editor' );
+	return palette;
+}
+
 async function setEditedStyles( page: Page, css: string ) {
 	return page.evaluate( async ( value ) => {
 		const wp = ( window as any ).wp;
@@ -148,10 +165,8 @@ test( 'コマンドパレットから直接起動し、変更の破棄確認と�
 	await setEditedStyles( page, original );
 
 	await launcher( page ).focus();
-	await page.keyboard.press( 'ControlOrMeta+k' );
-	const palette = page.getByRole( 'dialog', { name: 'Command palette' } );
+	const palette = await searchPalette( page );
 	const search = palette.getByRole( 'combobox' );
-	await search.fill( 'OD CSS Editor' );
 	await expect( palette.getByRole( 'option', { name: /OD CSS Editor/ } ) ).toBeVisible();
 	await search.press( 'Enter' );
 
@@ -169,6 +184,59 @@ test( 'コマンドパレットから直接起動し、変更の破棄確認と�
 	await expect( openButton( page ) ).toHaveCount( 0 );
 	await expect( launcher( page ) ).toBeFocused();
 	expect( ( await editedStyles( page ) ).css ).toBe( original );
+} );
+
+for ( const [ type, label ] of [ [ 'post', '投稿' ], [ 'page', '固定ページ' ] ] as const ) {
+	test( `${ label }のコマンドパレットからサイト全体の追加 CSS を編集して標準保存できる`, async ( { page } ) => {
+		await login( page );
+		await openPublishedDocument( page, type );
+		const url = page.url();
+		const value = `${ type }-${ Date.now() }`;
+		const draft = `body { --od-css-editor-document: ${ value }; }`;
+		const label = 'OD CSS Editor — Site-wide Additional CSS';
+		const cssWrites: string[] = [];
+		page.on( 'request', ( request ) => {
+			if ( /global-styles/.test( request.url() ) && request.method() === 'POST' ) {
+				cssWrites.push( request.url() );
+			}
+		} );
+
+		await expect( launcher( page ) ).toHaveCount( 0 );
+		const palette = await searchPalette( page );
+		await palette.getByRole( 'option', { name: label } ).click();
+		const modal = page.getByRole( 'dialog', { name: label } );
+		const field = modal.getByRole( 'textbox', { name: 'Additional CSS code' } );
+		await expect( field ).toBeFocused();
+		const initial = await editedStyles( page );
+		await expect( field ).toHaveText( initial?.css ?? '' );
+		await field.fill( draft );
+		expect( ( await editedStyles( page ) )?.css ).toBe( initial?.css );
+		await modal.getByRole( 'button', { name: 'Apply', exact: true } ).click();
+
+		await expect( modal ).toHaveCount( 0 );
+		await expect( page ).toHaveURL( url );
+		await expect( page.frameLocator( 'iframe[name="editor-canvas"]' ).locator( 'body' ) ).toHaveCSS( '--od-css-editor-document', value );
+		expect( ( await editedStyles( page ) ).css ).toBe( draft );
+		expect( cssWrites ).toEqual( [] );
+
+		await page.getByRole( 'button', { name: 'Save', exact: true } ).first().click();
+		const savePanel = page.getByRole( 'dialog' ).filter( { hasText: 'Are you ready to save?' } );
+		await expect( savePanel.getByText( 'Global Styles', { exact: true } ) ).toBeVisible();
+		await savePanel.getByRole( 'button', { name: 'Save', exact: true } ).click();
+		await expect.poll( () => cssWrites.length ).toBeGreaterThan( 0 );
+		await expect( savePanel ).toHaveCount( 0 );
+		await page.goto( '/' );
+		await expect( page.locator( 'body' ) ).toHaveCSS( '--od-css-editor-document', value );
+	} );
+}
+
+test( '投稿の編集権限だけを持つユーザーに追加 CSS コマンドを提供しない', async ( { page } ) => {
+	test.skip( ! process.env.OD_CSS_EDITOR_EDITOR, '専用サイトに E2E 用の編集者を作成して実行する。' );
+	await login( page, 'od-css-editor-post-editor', 'css-editor-test' );
+	await openPublishedDocument( page, 'post' );
+	const palette = await searchPalette( page );
+	await expect( palette.getByRole( 'option', { name: /OD CSS Editor/ } ) ).toHaveCount( 0 );
+	await expect( page.locator( 'script[src*="od-css-editor"]' ) ).toHaveCount( 0 );
 } );
 
 test( 'コア・テーマ・未保存ユーザーのプリセットとローカル変数を補完する', async ( { page } ) => {
@@ -281,7 +349,7 @@ test( 'テストテーマの各種プリセットと継承 CSS の扱い', async
 	}
 } );
 
-test( '標準の追加 CSS から編集を引き継ぎ、通常の投稿エディターには読み込まない', async ( { page } ) => {
+test( 'サイトエディター標準の追加 CSS から未保存の編集を引き継ぐ', async ( { page } ) => {
 	await login( page );
 	await enter( page );
 	await page.getByRole( 'button', { name: 'Styles', exact: true } ).click();
@@ -301,10 +369,6 @@ test( '標準の追加 CSS から編集を引き継ぎ、通常の投稿エデ�
 	await expect( editor( page ) ).toHaveText( nativeDraft );
 	await editor( page ).press( 'Escape' );
 	await expect( dialog( page ) ).toHaveCount( 0 );
-
-	page.on( 'dialog', ( prompt ) => prompt.accept() );
-	await page.goto( '/wp-admin/post-new.php' );
-	await expect( page.locator( 'script[src*="od-css-editor"], link[href*="od-css-editor"]' ) ).toHaveCount( 0 );
 } );
 
 test( 'ピン留め解除を尊重し、オプションメニューから開ける', async ( { page } ) => {

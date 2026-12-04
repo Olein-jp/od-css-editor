@@ -10,6 +10,8 @@ WordPress サイトエディターの「追加 CSS」を編集するための Co
 
 Mac は `⌘K`、Windows／Linux は `Ctrl+K` でコマンドパレットを開き、「OD CSS Editor」を選んで編集モーダルを直接開くこともできます。
 
+投稿・固定ページのブロックエディターでは「OD CSS Editor — サイト全体の追加 CSS」を選びます。CSS はサイト全体に適用され、WordPress の保存確認では「グローバルスタイル」に表示されます。
+
 全画面表示、検索・置換、入力補完、構文診断に対応しています。CSS はグローバルスタイルに保存され、プラグイン停止後も有効です。
 
 ## 開発と検証
@@ -37,7 +39,8 @@ npm run package
 ```sh
 npx wp-env run tests-cli wp theme activate od-css-editor-fixture
 npx wp-env run tests-cli wp user create od-css-editor-subscriber od-css-editor-subscriber@example.test --role=subscriber --user_pass=css-editor-test
-OD_CSS_EDITOR_FIXTURE=1 OD_CSS_EDITOR_SUBSCRIBER=1 OD_CSS_EDITOR_URL=http://localhost:8889 npm run test:e2e
+npx wp-env run tests-cli wp user create od-css-editor-post-editor od-css-editor-post-editor@example.test --role=editor --user_pass=css-editor-test
+OD_CSS_EDITOR_FIXTURE=1 OD_CSS_EDITOR_SUBSCRIBER=1 OD_CSS_EDITOR_EDITOR=1 OD_CSS_EDITOR_URL=http://localhost:8889 npm run test:e2e
 npx wp-env run tests-cli wp theme activate twentytwentyfive
 ```
 
