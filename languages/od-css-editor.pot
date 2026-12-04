@@ -1,0 +1,40 @@
+# Copyright (C) 2026 Koji Kuno
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-04T06:15:41+00:00\n"
+"Project-Id-Version: OD CSS Editor 0.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/Olein-jp/od-css-editor/issues\n"
+"X-Domain: od-css-editor\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: od-css-editor.php:3
+msgid "OD CSS Editor"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: od-css-editor.php:4
+msgid "https://github.com/Olein-jp/od-css-editor"
+msgstr ""
+
+#. Description of the plugin
+#: od-css-editor.php:5
+msgid "Development scaffold for OD CSS Editor."
+msgstr ""
+
+#. Author of the plugin
+#: od-css-editor.php:9
+msgid "Koji Kuno"
+msgstr ""
+
+#. Author URI of the plugin
+#: od-css-editor.php:10
+msgid "https://olein-design.com"
+msgstr ""

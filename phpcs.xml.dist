@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<ruleset name="OD CSS Editor">
+	<file>od-css-editor.php</file>
+	<rule ref="WordPress">
+		<properties>
+			<property name="minimum_supported_wp_version" value="6.7"/>
+		</properties>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="od-css-editor"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="od_css_editor"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

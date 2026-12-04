@@ -1,0 +1,16 @@
+{
+  "name": "od-css-editor",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "env:start": "wp-env start",
+    "env:stop": "wp-env stop",
+    "i18n:pot": "wp-env run cli --env-cwd=wp-content/plugins/od-css-editor wp i18n make-pot . languages/od-css-editor.pot --exclude=vendor,node_modules --headers='{\"Report-Msgid-Bugs-To\":\"https://github.com/Olein-jp/od-css-editor/issues\"}'",
+    "i18n:mo": "wp-env run cli --env-cwd=wp-content/plugins/od-css-editor wp i18n make-mo languages"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^12.3.0"
+  }
+}
