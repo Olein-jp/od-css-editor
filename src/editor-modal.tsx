@@ -8,23 +8,38 @@ import { redo, undo } from '@codemirror/commands';
 import { openLintPanel } from '@codemirror/lint';
 import { openSearchPanel } from '@codemirror/search';
 import { createEditor, defaults, type Preferences } from './code-editor';
+import { useCSSPreview } from './css-preview';
 import { type useGlobalStylesAdapter } from './global-styles';
 import { usePresets } from './presets';
 
 const scope = 'od-css-editor';
 
+const layouts = {
+	center: () => __( 'Center', 'od-css-editor' ),
+	fullscreen: () => __( 'Fullscreen', 'od-css-editor' ),
+	left: () => __( 'Left half', 'od-css-editor' ),
+	right: () => __( 'Right half', 'od-css-editor' ),
+	'top-right': () => __( 'Top right', 'od-css-editor' ),
+	'bottom-right': () => __( 'Bottom right', 'od-css-editor' ),
+	'bottom-left': () => __( 'Bottom left', 'od-css-editor' ),
+	'top-left': () => __( 'Top left', 'od-css-editor' ),
+};
+
+type Layout = keyof typeof layouts;
+type EditorPreferences = Preferences & { layout: Layout };
+
 function usePreferences() {
-	const current = useSelect( ( get ) => get( preferencesStore ).get( scope, 'editor' ) as Partial< Preferences > | undefined, [] );
+	const current = useSelect( ( get ) => get( preferencesStore ).get( scope, 'editor' ) as Partial< EditorPreferences > | undefined, [] );
 	const { set } = useDispatch( preferencesStore );
-	const preferences = { ...defaults, ...current };
-	return [ preferences, ( values: Partial< Preferences > ) => set( scope, 'editor', { ...preferences, ...values } ) ] as const;
+	const layout = current?.layout && Object.hasOwn( layouts, current.layout ) ? current.layout : 'center';
+	const preferences = { ...defaults, ...current, layout };
+	return [ preferences, ( values: Partial< EditorPreferences > ) => set( scope, 'editor', { ...preferences, ...values } ) ] as const;
 }
 
 type Props = { title: string; original: string; apply: ReturnType< typeof useGlobalStylesAdapter >[ 'apply' ]; close: () => void };
 
 export default function EditorModal( { title, original, apply, close }: Props ) {
 	const [ draft, setDraft ] = useState( original );
-	const [ fullscreen, setFullscreen ] = useState( false );
 	const [ settings, showSettings ] = useState( false );
 	const [ confirm, setConfirm ] = useState( false );
 	const [ problem, setProblem ] = useState( '' );
@@ -38,6 +53,9 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 	const currentPresets = useRef( presets );
 	currentPresets.current = presets;
 	const dirty = draft !== original;
+	const { layout } = preferences;
+	const docked = layout !== 'center' && layout !== 'fullscreen';
+	useCSSPreview( original, draft, window.odCSSEditorSettings.isSiteEditor );
 
 	useEffect( () => {
 		const query = window.matchMedia( '(prefers-color-scheme: dark)' );
@@ -121,7 +139,8 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 
 	return (
 		<Modal title={ title }
-			className={ `od-css-editor-modal${ fullscreen ? ' is-fullscreen' : '' }` }
+			className={ `od-css-editor-modal is-${ layout }${ docked ? ' is-docked' : '' }` }
+			overlayClassName={ docked ? 'od-css-editor-docked-overlay' : undefined }
 			onRequestClose={ requestClose } shouldCloseOnClickOutside={ false } shouldCloseOnEsc={ false }
 			isDismissible={ false } headerActions={ <Button size="compact" icon={ closeIcon } label={ __( 'Close', 'od-css-editor' ) } onClick={ requestClose } /> }
 			onKeyDown={ ( event ) => {
@@ -144,7 +163,12 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 					<Button variant="secondary" onClick={ () => run( openSearchPanel, false ) }>{ __( 'Search and replace', 'od-css-editor' ) }</Button>
 					<Button variant="tertiary" aria-pressed={ wrapping } onClick={ () => setPreferences( { wrapping: ! wrapping } ) }>{ __( 'Wrap lines', 'od-css-editor' ) }</Button>
 					<Button variant="tertiary" aria-expanded={ settings } onClick={ () => showSettings( ! settings ) }>{ __( 'Preferences', 'od-css-editor' ) }</Button>
-					<Button variant="tertiary" aria-pressed={ fullscreen } onClick={ () => setFullscreen( ! fullscreen ) }>{ __( 'Fullscreen', 'od-css-editor' ) }</Button>
+					<label className="od-css-editor-layout">{ __( 'Layout', 'od-css-editor' ) }
+						<select value={ layout } onChange={ ( event ) => setPreferences( { layout: event.currentTarget.value as Layout } ) }>
+							{ Object.entries( layouts ).map( ( [ value, label ] ) =>
+								<option key={ value } value={ value }>{ label() }</option> ) }
+						</select>
+					</label>
 				</div>
 				{ settings && <div className="od-css-editor-settings" role="group" aria-label={ __( 'Preferences', 'od-css-editor' ) }>
 					<label>{ __( 'Font size', 'od-css-editor' ) }

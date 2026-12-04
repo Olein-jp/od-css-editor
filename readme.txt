@@ -4,7 +4,7 @@ Tags: css, site editor, global styles
 Requires at least: 7.1.5
 Tested up to: 7.1.5
 Requires PHP: 8.2
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,9 +12,9 @@ A CodeMirror editor for site-wide Additional CSS in WordPress block editors.
 
 == Description ==
 
-OD CSS Editor provides an editing workspace with fullscreen mode, CSS syntax highlighting, search and replace, diagnostics, and WordPress preset and CSS variable autocomplete.
+OD CSS Editor provides an editing workspace with center, fullscreen, half-screen, and corner layouts, plus CSS syntax highlighting, search and replace, diagnostics, and WordPress preset and CSS variable autocomplete.
 
-Open the Site Editor in edit mode, select the OD CSS Editor toolbar icon, and choose Open CSS Editor. You can also search for OD CSS Editor in the Command Palette to open it directly. If you unpin the icon, use Options → Panels in the Site Editor. Apply the draft to preview your CSS and use the Site Editor's Save action to publish it.
+Open the Site Editor in edit mode, select the OD CSS Editor toolbar icon, and choose Open CSS Editor. You can also search for OD CSS Editor in the Command Palette to open it directly. If you unpin the icon, use Options → Panels in the Site Editor. Choose a half-screen or corner layout to see your CSS changes live in the Site Editor canvas. Apply the draft and use the Site Editor's Save action to publish it.
 
 In the post or page block editor, search for “OD CSS Editor — Site-wide Additional CSS” in the Command Palette. The editor previews the change and lists it under Global Styles in the WordPress save confirmation.
 
@@ -23,6 +23,10 @@ In the post or page block editor, search for “OD CSS Editor — Site-wide Addi
 Install the ZIP from GitHub Releases and activate the plugin. Use a block theme and an account with permission to edit Additional CSS.
 
 == Changelog ==
+
+= 0.4.0 =
+* Choose and remember the editor layout, including half-screen and corner positions.
+* Preview Additional CSS live in the Site Editor before applying or saving.
 
 = 0.3.0 =
 * Open the site-wide Additional CSS editor from the Command Palette while editing posts and pages.

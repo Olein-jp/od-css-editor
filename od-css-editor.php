@@ -3,7 +3,7 @@
  * Plugin Name: OD CSS Editor
  * Plugin URI: https://github.com/Olein-jp/od-css-editor
  * Description: A CodeMirror editor for site-wide Additional CSS in WordPress block editors.
- * Version: 0.3.0
+ * Version: 0.4.0
  * Requires at least: 7.1.5
  * Requires PHP: 8.2
  * Author: Koji Kuno

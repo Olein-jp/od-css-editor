@@ -6,6 +6,7 @@ const launcher = ( page: Page ) => page.getByRole( 'button', { name: 'OD CSS Edi
 const openButton = ( page: Page ) => page.getByRole( 'button', { name: 'Open CSS Editor', exact: true } );
 const dialog = ( page: Page ) => page.getByRole( 'dialog', { name: 'OD CSS Editor' } );
 const editor = ( page: Page ) => dialog( page ).getByRole( 'textbox', { name: 'Additional CSS code' } );
+const layout = ( page: Page ) => dialog( page ).getByRole( 'combobox', { name: 'Layout' } );
 
 async function login( page: Page, user = 'admin', password = 'password' ) {
 	await page.goto( '/wp-login.php' );
@@ -84,6 +85,7 @@ test( '既存 CSS の読込、適用、プレビュー、標準保存とフォ�
 	await expect( editor( page ) ).toHaveText( original );
 	await editor( page ).fill( draft );
 	await expect( editor( page ) ).toHaveText( draft );
+	await expect( page.frameLocator( 'iframe[name="editor-canvas"]' ).locator( 'body' ) ).toHaveCSS( '--od-css-editor-e2e', value );
 	expect( ( await editedStyles( page ) ).css ).toBe( original );
 
 	const cssWrites: string[] = [];
@@ -122,13 +124,68 @@ test( '既存 CSS の読込、適用、プレビュー、標準保存とフォ�
 	await expect( page.locator( 'script[src*="od-css-editor"], link[href*="od-css-editor"]' ) ).toHaveCount( 0 );
 } );
 
+test( '配置の切り替えと復元、ライブプレビューの変更・削除・破棄', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	const color = await setEditedStyles( page, original );
+	await open( page );
+	const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' ).locator( 'body' );
+	const draft = 'body { --od-css-editor-e2e: preview; --od-css-editor-added: yes; }';
+	await editor( page ).fill( draft );
+	await expect( canvas ).toHaveCSS( '--od-css-editor-e2e', 'preview' );
+	await expect( canvas ).toHaveCSS( '--od-css-editor-added', 'yes' );
+
+	for ( const [ value, expected ] of Object.entries( {
+		left: { x: 0, y: 0, width: 720, height: 980 },
+		right: { x: 720, y: 0, width: 720, height: 980 },
+		'top-right': { x: 720, y: 0, width: 720, height: 490 },
+		'bottom-right': { x: 720, y: 490, width: 720, height: 490 },
+		'bottom-left': { x: 0, y: 490, width: 720, height: 490 },
+		'top-left': { x: 0, y: 0, width: 720, height: 490 },
+		fullscreen: { x: 0, y: 0, width: 1440, height: 980 },
+	} ) ) {
+		await layout( page ).selectOption( value );
+		await expect.poll( () => dialog( page ).boundingBox() ).toEqual( expected );
+	}
+	await layout( page ).selectOption( 'center' );
+	await expect( dialog( page ) ).toHaveClass( /is-center/ );
+	await layout( page ).selectOption( 'bottom-right' );
+	await expect( page.locator( '.od-css-editor-docked-overlay' ) ).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
+	await page.mouse.click( 50, 50 );
+	await expect( dialog( page ) ).toBeVisible();
+	await expect( editor( page ) ).toHaveText( draft );
+	await dialog( page ).getByRole( 'button', { name: 'Undo', exact: true } ).click();
+	await expect( editor( page ) ).toHaveText( original );
+	await expect( canvas ).toHaveCSS( '--od-css-editor-e2e', 'original' );
+
+	await page.setViewportSize( { width: 600, height: 640 } );
+	await expect.poll( () => dialog( page ).boundingBox() ).toEqual( { x: 0, y: 0, width: 600, height: 640 } );
+	await expect( layout( page ) ).toHaveValue( 'bottom-right' );
+	await editor( page ).fill( '' );
+	await expect( canvas ).toHaveCSS( '--od-css-editor-e2e', '' );
+	if ( process.env.OD_CSS_EDITOR_FIXTURE ) {
+		await expect( canvas ).toHaveCSS( '--od-css-editor-fixture-inherited', 'theme' );
+	}
+	expect( await editedStyles( page ) ).toMatchObject( { css: original, color } );
+	await page.setViewportSize( { width: 1440, height: 980 } );
+	await editor( page ).press( 'Escape' );
+	await dialog( page ).getByRole( 'button', { name: 'Discard changes' } ).click();
+	await expect( dialog( page ) ).toHaveCount( 0 );
+	await expect( canvas ).toHaveCSS( '--od-css-editor-e2e', 'original' );
+
+	await page.reload();
+	await open( page );
+	await expect( layout( page ) ).toHaveValue( 'bottom-right' );
+	await layout( page ).selectOption( 'center' );
+} );
+
 test( '検索、診断、全画面、競合、破棄とキーボード操作', async ( { page } ) => {
 	await login( page );
 	await enter( page );
 	await setEditedStyles( page, original );
 	await open( page );
 
-	await dialog( page ).getByRole( 'button', { name: 'Fullscreen' } ).click();
+	await layout( page ).selectOption( 'fullscreen' );
 	await expect( dialog( page ) ).toHaveClass( /is-fullscreen/ );
 	await dialog( page ).getByRole( 'button', { name: 'Search and replace' } ).click();
 	await expect( dialog( page ).getByRole( 'textbox', { name: 'Find' } ) ).toBeVisible();
@@ -305,7 +362,7 @@ test( '100・1,000・5,000 行で入力、検索、補完、構文診断を使�
 		await editor( page ).press( '-' );
 		await page.keyboard.press( 'Backspace' );
 		await page.keyboard.press( 'Control+Space' );
-		await expect( dialog( page ).getByRole( 'option' ).first() ).toBeVisible();
+		await expect( dialog( page ).getByRole( 'listbox' ).getByRole( 'option' ).first() ).toBeVisible();
 		await page.keyboard.press( 'Escape' );
 		await expect( dialog( page ).getByRole( 'button', { name: /Errors [1-9]/ } ) ).toBeVisible();
 		await dialog( page ).getByRole( 'button', { name: 'Search and replace' } ).click();

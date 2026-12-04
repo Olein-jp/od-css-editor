@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OD CSS Editor 0.3.0\n"
+"Project-Id-Version: OD CSS Editor 0.4.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Olein-jp/od-css-editor/issues\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -109,6 +109,38 @@ msgstr "フォントサイズ"
 #: src/editor-modal.tsx:147
 msgid "Fullscreen"
 msgstr "全画面"
+
+#: src/editor-modal.tsx
+msgid "Layout"
+msgstr "配置"
+
+#: src/editor-modal.tsx
+msgid "Center"
+msgstr "中央"
+
+#: src/editor-modal.tsx
+msgid "Left half"
+msgstr "左半分"
+
+#: src/editor-modal.tsx
+msgid "Right half"
+msgstr "右半分"
+
+#: src/editor-modal.tsx
+msgid "Top right"
+msgstr "右上"
+
+#: src/editor-modal.tsx
+msgid "Bottom right"
+msgstr "右下"
+
+#: src/editor-modal.tsx
+msgid "Bottom left"
+msgstr "左下"
+
+#: src/editor-modal.tsx
+msgid "Top left"
+msgstr "左上"
 
 #: src/editor-modal.tsx:105
 msgid "Global styles are unavailable or currently saving. Try again when the site editor is ready."
