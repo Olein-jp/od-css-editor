@@ -6,7 +6,13 @@ const launcher = ( page: Page ) => page.getByRole( 'button', { name: 'OD CSS Edi
 const openButton = ( page: Page ) => page.getByRole( 'button', { name: 'Open CSS Editor', exact: true } );
 const dialog = ( page: Page ) => page.getByRole( 'dialog', { name: 'OD CSS Editor' } );
 const editor = ( page: Page ) => dialog( page ).getByRole( 'textbox', { name: 'Additional CSS code' } );
-const layout = ( page: Page ) => dialog( page ).getByRole( 'combobox', { name: 'Layout' } );
+const layoutButton = ( page: Page ) => dialog( page ).getByRole( 'button', { name: 'Layout', exact: true } );
+const layoutMenu = ( page: Page ) => page.getByRole( 'menu', { name: 'Layout', exact: true } );
+
+async function selectLayout( page: Page, name: string ) {
+	await layoutButton( page ).click();
+	await layoutMenu( page ).getByRole( 'menuitemradio', { name, exact: true } ).click();
+}
 
 async function login( page: Page, user = 'admin', password = 'password' ) {
 	await page.goto( '/wp-login.php' );
@@ -135,21 +141,37 @@ test( '配置の切り替えと復元、ライブプレビューの変更・削�
 	await expect( canvas ).toHaveCSS( '--od-css-editor-e2e', 'preview' );
 	await expect( canvas ).toHaveCSS( '--od-css-editor-added', 'yes' );
 
-	for ( const [ value, expected ] of Object.entries( {
-		left: { x: 0, y: 0, width: 720, height: 980 },
-		right: { x: 720, y: 0, width: 720, height: 980 },
-		'top-right': { x: 720, y: 0, width: 720, height: 490 },
-		'bottom-right': { x: 720, y: 490, width: 720, height: 490 },
-		'bottom-left': { x: 0, y: 490, width: 720, height: 490 },
-		'top-left': { x: 0, y: 0, width: 720, height: 490 },
-		fullscreen: { x: 0, y: 0, width: 1440, height: 980 },
+	await layoutButton( page ).press( 'ArrowDown' );
+	await expect( layoutMenu( page ).getByRole( 'menuitemradio' ).locator( 'svg[aria-hidden="true"]' ) ).toHaveCount( 8 );
+	await expect( layoutMenu( page ).getByRole( 'menuitemradio' ).first() ).toBeFocused();
+	await page.keyboard.press( 'Escape' );
+	await expect( layoutMenu( page ) ).toBeHidden();
+	await expect( layoutButton( page ) ).toBeFocused();
+	await expect( dialog( page ).getByRole( 'group', { name: 'Discard CSS changes?' } ) ).toHaveCount( 0 );
+	await layoutButton( page ).press( 'ArrowDown' );
+	const center = layoutMenu( page ).getByRole( 'menuitemradio', { name: 'Center' } );
+	await expect( center ).toBeFocused();
+	await page.keyboard.press( 'ArrowDown' );
+	await expect( layoutMenu( page ).getByRole( 'menuitemradio', { name: 'Fullscreen' } ) ).toBeFocused();
+	await page.keyboard.press( 'Enter' );
+	await expect( layoutMenu( page ) ).toBeHidden();
+	await expect( dialog( page ) ).toHaveClass( /is-fullscreen/ );
+
+	for ( const [ name, expected ] of Object.entries( {
+		'Left half': { x: 0, y: 0, width: 720, height: 980 },
+		'Right half': { x: 720, y: 0, width: 720, height: 980 },
+		'Top right': { x: 720, y: 0, width: 720, height: 490 },
+		'Bottom right': { x: 720, y: 490, width: 720, height: 490 },
+		'Bottom left': { x: 0, y: 490, width: 720, height: 490 },
+		'Top left': { x: 0, y: 0, width: 720, height: 490 },
+		Fullscreen: { x: 0, y: 0, width: 1440, height: 980 },
 	} ) ) {
-		await layout( page ).selectOption( value );
+		await selectLayout( page, name );
 		await expect.poll( () => dialog( page ).boundingBox() ).toEqual( expected );
 	}
-	await layout( page ).selectOption( 'center' );
+	await selectLayout( page, 'Center' );
 	await expect( dialog( page ) ).toHaveClass( /is-center/ );
-	await layout( page ).selectOption( 'bottom-right' );
+	await selectLayout( page, 'Bottom right' );
 	await expect( page.locator( '.od-css-editor-docked-overlay' ) ).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
 	await page.mouse.click( 50, 50 );
 	await expect( dialog( page ) ).toBeVisible();
@@ -160,7 +182,7 @@ test( '配置の切り替えと復元、ライブプレビューの変更・削�
 
 	await page.setViewportSize( { width: 600, height: 640 } );
 	await expect.poll( () => dialog( page ).boundingBox() ).toEqual( { x: 0, y: 0, width: 600, height: 640 } );
-	await expect( layout( page ) ).toHaveValue( 'bottom-right' );
+	await expect( dialog( page ) ).toHaveClass( /is-bottom-right/ );
 	await editor( page ).fill( '' );
 	await expect( canvas ).toHaveCSS( '--od-css-editor-e2e', '' );
 	if ( process.env.OD_CSS_EDITOR_FIXTURE ) {
@@ -175,8 +197,9 @@ test( '配置の切り替えと復元、ライブプレビューの変更・削�
 
 	await page.reload();
 	await open( page );
-	await expect( layout( page ) ).toHaveValue( 'bottom-right' );
-	await layout( page ).selectOption( 'center' );
+	await layoutButton( page ).click();
+	await expect( layoutMenu( page ).getByRole( 'menuitemradio', { checked: true } ) ).toHaveText( 'Bottom right' );
+	await layoutMenu( page ).getByRole( 'menuitemradio', { name: 'Center' } ).click();
 } );
 
 test( '検索、診断、全画面、競合、破棄とキーボード操作', async ( { page } ) => {
@@ -185,7 +208,7 @@ test( '検索、診断、全画面、競合、破棄とキーボード操作', a
 	await setEditedStyles( page, original );
 	await open( page );
 
-	await layout( page ).selectOption( 'fullscreen' );
+	await selectLayout( page, 'Fullscreen' );
 	await expect( dialog( page ) ).toHaveClass( /is-fullscreen/ );
 	await dialog( page ).getByRole( 'button', { name: 'Search and replace' } ).click();
 	await expect( dialog( page ).getByRole( 'textbox', { name: 'Find' } ) ).toBeVisible();

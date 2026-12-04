@@ -4,7 +4,7 @@ Tags: css, site editor, global styles
 Requires at least: 7.1.5
 Tested up to: 7.1.5
 Requires PHP: 8.2
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,9 @@ In the post or page block editor, search for “OD CSS Editor — Site-wide Addi
 Install the ZIP from GitHub Releases and activate the plugin. Use a block theme and an account with permission to edit Additional CSS.
 
 == Changelog ==
+
+= 0.4.1 =
+* Show where the editor will appear with an icon for each layout option.
 
 = 0.4.0 =
 * Choose and remember the editor layout, including half-screen and corner positions.

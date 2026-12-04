@@ -1,4 +1,4 @@
-import { Button, Modal, Notice } from '@wordpress/components';
+import { Button, DropdownMenu, Modal, Notice } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -15,18 +15,27 @@ import { usePresets } from './presets';
 const scope = 'od-css-editor';
 
 const layouts = {
-	center: () => __( 'Center', 'od-css-editor' ),
-	fullscreen: () => __( 'Fullscreen', 'od-css-editor' ),
-	left: () => __( 'Left half', 'od-css-editor' ),
-	right: () => __( 'Right half', 'od-css-editor' ),
-	'top-right': () => __( 'Top right', 'od-css-editor' ),
-	'bottom-right': () => __( 'Bottom right', 'od-css-editor' ),
-	'bottom-left': () => __( 'Bottom left', 'od-css-editor' ),
-	'top-left': () => __( 'Top left', 'od-css-editor' ),
+	center: { label: () => __( 'Center', 'od-css-editor' ), area: { x: 4, y: 7, width: 16, height: 10 } },
+	fullscreen: { label: () => __( 'Fullscreen', 'od-css-editor' ), area: { x: 1, y: 5, width: 22, height: 14 } },
+	left: { label: () => __( 'Left half', 'od-css-editor' ), area: { x: 1, y: 5, width: 11, height: 14 } },
+	right: { label: () => __( 'Right half', 'od-css-editor' ), area: { x: 12, y: 5, width: 11, height: 14 } },
+	'top-left': { label: () => __( 'Top left', 'od-css-editor' ), area: { x: 1, y: 5, width: 11, height: 7 } },
+	'top-right': { label: () => __( 'Top right', 'od-css-editor' ), area: { x: 12, y: 5, width: 11, height: 7 } },
+	'bottom-left': { label: () => __( 'Bottom left', 'od-css-editor' ), area: { x: 1, y: 12, width: 11, height: 7 } },
+	'bottom-right': { label: () => __( 'Bottom right', 'od-css-editor' ), area: { x: 12, y: 12, width: 11, height: 7 } },
 };
 
 type Layout = keyof typeof layouts;
 type EditorPreferences = Preferences & { layout: Layout };
+
+function layoutIcon( layout: Layout ) {
+	return (
+		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+			<rect x="1" y="5" width="22" height="14" rx="2" opacity="0.25" />
+			<rect { ...layouts[ layout ].area } rx="2" />
+		</svg>
+	);
+}
 
 function usePreferences() {
 	const current = useSelect( ( get ) => get( preferencesStore ).get( scope, 'editor' ) as Partial< EditorPreferences > | undefined, [] );
@@ -163,12 +172,16 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 					<Button variant="secondary" onClick={ () => run( openSearchPanel, false ) }>{ __( 'Search and replace', 'od-css-editor' ) }</Button>
 					<Button variant="tertiary" aria-pressed={ wrapping } onClick={ () => setPreferences( { wrapping: ! wrapping } ) }>{ __( 'Wrap lines', 'od-css-editor' ) }</Button>
 					<Button variant="tertiary" aria-expanded={ settings } onClick={ () => showSettings( ! settings ) }>{ __( 'Preferences', 'od-css-editor' ) }</Button>
-					<label className="od-css-editor-layout">{ __( 'Layout', 'od-css-editor' ) }
-						<select value={ layout } onChange={ ( event ) => setPreferences( { layout: event.currentTarget.value as Layout } ) }>
-							{ Object.entries( layouts ).map( ( [ value, label ] ) =>
-								<option key={ value } value={ value }>{ label() }</option> ) }
-						</select>
-					</label>
+					<DropdownMenu label={ __( 'Layout', 'od-css-editor' ) } text={ __( 'Layout', 'od-css-editor' ) }
+						icon={ layoutIcon( layout ) } toggleProps={ { variant: 'tertiary', showTooltip: false } }
+						popoverProps={ { inline: true, animate: false, className: 'od-css-editor-layout-popover' } }
+						controls={ ( Object.keys( layouts ) as Layout[] ).map( ( value ) => ( {
+							title: layouts[ value ].label(),
+							icon: layoutIcon( value ),
+							role: 'menuitemradio',
+							isActive: value === layout,
+							onClick: () => setPreferences( { layout: value } ),
+						} ) ) } />
 				</div>
 				{ settings && <div className="od-css-editor-settings" role="group" aria-label={ __( 'Preferences', 'od-css-editor' ) }>
 					<label>{ __( 'Font size', 'od-css-editor' ) }

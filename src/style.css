@@ -106,12 +106,21 @@
 	gap: 8px 12px;
 }
 
+.od-css-editor-layout-popover .components-dropdown-menu__menu-item.is-active {
+	font-weight: 600;
+}
+
+.od-css-editor-layout-popover .components-dropdown-menu__menu-item.is-active svg {
+	color: inherit;
+	background: transparent;
+	box-shadow: none;
+}
+
 .od-css-editor-settings {
 	padding: 8px;
 	border: 1px solid #949494;
 }
 
-.od-css-editor-layout,
 .od-css-editor-settings label {
 	display: flex;
 	align-items: center;
