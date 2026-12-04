@@ -1,11 +1,10 @@
 {
   "name": "olein-jp/od-css-editor",
-  "description": "Development scaffold for OD CSS Editor.",
+  "description": "An editor for Additional CSS in the WordPress Site Editor.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
   "require": {
-    "php": ">=8.2",
-    "inc2734/wp-github-plugin-updater": "^3.1.18"
+    "php": ">=8.2"
   },
   "require-dev": {
     "dealerdirect/phpcodesniffer-composer-installer": "^1.0",

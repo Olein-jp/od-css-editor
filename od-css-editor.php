@@ -2,14 +2,14 @@
 /**
  * Plugin Name: OD CSS Editor
  * Plugin URI: https://github.com/Olein-jp/od-css-editor
- * Description: Development scaffold for OD CSS Editor.
- * Version: 0.0.0
- * Requires at least: 6.7
+ * Description: A CodeMirror editor for Additional CSS in the WordPress Site Editor.
+ * Version: 0.1.0
+ * Requires at least: 7.2
  * Requires PHP: 8.2
  * Author: Koji Kuno
  * Author URI: https://olein-design.com
  * License: GPL-2.0-or-later
- * License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: od-css-editor
  * Domain Path: /languages
  * Update URI: https://github.com/Olein-jp/od-css-editor
@@ -17,21 +17,42 @@
  * @package ODCssEditor
  */
 
+namespace OleinDesign\ODCSSEditor;
+
 defined( 'ABSPATH' ) || exit;
 
-add_action(
-	'init',
-	static function () {
-		$plugin = plugin_basename( __FILE__ );
+add_action( 'enqueue_block_editor_assets', __NAMESPACE__ . '\\enqueue_editor_assets' );
 
-		load_plugin_textdomain( 'od-css-editor', false, dirname( $plugin ) . '/languages' );
+/**
+ * サイトエディターで編集権限を持つ利用者へアセットを読み込む。
+ *
+ * @return void
+ */
+function enqueue_editor_assets() {
+	$screen = get_current_screen();
+	if ( ! $screen || 'site-editor' !== $screen->id || ! wp_is_block_theme() ||
+		! current_user_can( 'edit_theme_options' ) || ! current_user_can( 'edit_css' ) ) {
+		return;
+	}
 
-		$autoload = __DIR__ . '/vendor/autoload.php';
-		if ( is_readable( $autoload ) ) {
-			require_once $autoload;
+	$asset_file = __DIR__ . '/build/index.asset.php';
+	if ( ! is_readable( $asset_file ) ) {
+		return;
+	}
 
-			new Inc2734\WP_GitHub_Plugin_Updater\Bootstrap( $plugin, 'Olein-jp', 'od-css-editor' );
-		}
-	},
-	0
-);
+	$asset = require $asset_file;
+	wp_enqueue_script(
+		'od-css-editor',
+		plugins_url( 'build/index.js', __FILE__ ),
+		$asset['dependencies'],
+		$asset['version'],
+		true
+	);
+	wp_set_script_translations( 'od-css-editor', 'od-css-editor', __DIR__ . '/languages' );
+	wp_enqueue_style(
+		'od-css-editor',
+		plugins_url( 'build/style-index.css', __FILE__ ),
+		array( 'wp-components' ),
+		$asset['version']
+	);
+}

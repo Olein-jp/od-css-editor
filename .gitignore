@@ -2,3 +2,8 @@
 /vendor/
 /.wp-env.override.json
 /languages/*.mo
+/build/
+/playwright-report/
+/test-results/
+/languages/*-od-css-editor.json
+/dist/

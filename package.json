@@ -8,9 +8,42 @@
     "env:start": "wp-env start",
     "env:stop": "wp-env stop",
     "i18n:pot": "wp-env run cli --env-cwd=wp-content/plugins/od-css-editor wp i18n make-pot . languages/od-css-editor.pot --exclude=vendor,node_modules --headers='{\"Report-Msgid-Bugs-To\":\"https://github.com/Olein-jp/od-css-editor/issues\"}'",
-    "i18n:mo": "wp-env run cli --env-cwd=wp-content/plugins/od-css-editor wp i18n make-mo languages"
+    "build": "wp-scripts build && npm run i18n:build",
+    "start": "wp-scripts start",
+    "typecheck": "tsc",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/unit/*.test.ts",
+    "test:e2e": "playwright test",
+    "i18n:build": "node scripts/build-translations.mjs",
+    "package": "bash scripts/package.sh"
   },
   "devDependencies": {
-    "@wordpress/env": "^12.3.0"
-  }
+    "@playwright/test": "1.65.2",
+    "@types/react": "19.3.3",
+    "@wordpress/components": "45.1.0",
+    "@wordpress/core-data": "9.3.0",
+    "@wordpress/data": "11.3.0",
+    "@wordpress/editor": "16.3.0",
+    "@wordpress/element": "10.3.0",
+    "@wordpress/env": "^12.3.0",
+    "@wordpress/i18n": "7.3.0",
+    "@wordpress/icons": "21.1.0",
+    "@wordpress/plugins": "8.3.0",
+    "@wordpress/preferences": "5.3.0",
+    "@wordpress/scripts": "37.3.0",
+    "gettext-parser": "10.0.0",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-css": "6.3.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.8",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/theme-one-dark": "6.1.3",
+    "@codemirror/view": "6.44.2",
+    "codemirror": "6.0.2"
+  },
+  "type": "module"
 }

@@ -1,0 +1,199 @@
+import { Button, Modal, Notice } from '@wordpress/components';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { useEffect, useRef, useState } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
+import { close as closeIcon } from '@wordpress/icons';
+import { store as preferencesStore } from '@wordpress/preferences';
+import { redo, undo } from '@codemirror/commands';
+import { openLintPanel } from '@codemirror/lint';
+import { openSearchPanel } from '@codemirror/search';
+import { createEditor, defaults, type Preferences } from './code-editor';
+import { type useGlobalStylesAdapter } from './global-styles';
+import { usePresets } from './presets';
+
+const scope = 'od-css-editor';
+
+function usePreferences() {
+	const current = useSelect( ( get ) => get( preferencesStore ).get( scope, 'editor' ) as Partial< Preferences > | undefined, [] );
+	const { set } = useDispatch( preferencesStore );
+	const preferences = { ...defaults, ...current };
+	return [ preferences, ( values: Partial< Preferences > ) => set( scope, 'editor', { ...preferences, ...values } ) ] as const;
+}
+
+type Props = { original: string; apply: ReturnType< typeof useGlobalStylesAdapter >[ 'apply' ]; close: () => void };
+
+export default function EditorModal( { original, apply, close }: Props ) {
+	const [ draft, setDraft ] = useState( original );
+	const [ fullscreen, setFullscreen ] = useState( false );
+	const [ settings, showSettings ] = useState( false );
+	const [ confirm, setConfirm ] = useState( false );
+	const [ problem, setProblem ] = useState( '' );
+	const [ counts, setCounts ] = useState( { error: 0, warning: 0 } );
+	const [ preferences, setPreferences ] = usePreferences();
+	const [ systemDark, setSystemDark ] = useState( () => window.matchMedia( '(prefers-color-scheme: dark)' ).matches );
+	const host = useRef< HTMLDivElement >( null );
+	const confirmation = useRef< HTMLDivElement >( null );
+	const editor = useRef< ReturnType< typeof createEditor > | null >( null );
+	const presets = usePresets();
+	const currentPresets = useRef( presets );
+	currentPresets.current = presets;
+	const dirty = draft !== original;
+
+	useEffect( () => {
+		const query = window.matchMedia( '(prefers-color-scheme: dark)' );
+		const change = ( event: MediaQueryListEvent ) => setSystemDark( event.matches );
+		query.addEventListener( 'change', change );
+		return () => query.removeEventListener( 'change', change );
+	}, [] );
+
+	useEffect( () => {
+		if ( ! host.current ) {
+			return;
+		}
+		const instance = createEditor( {
+			parent: host.current,
+			initial: original,
+			variables: () => currentPresets.current,
+			onChange: setDraft,
+			onDiagnostics: ( error, warning ) => setCounts( ( previous ) =>
+				previous.error === error && previous.warning === warning ? previous : { error, warning } ),
+		} );
+		editor.current = instance;
+		instance.view.focus();
+		return () => {
+			instance.view.destroy();
+			editor.current = null;
+		};
+	}, [ original ] );
+
+	const { size, indent, wrapping, theme, completion } = preferences;
+	useEffect( () => {
+		editor.current?.configure( { size, indent, wrapping, theme, completion }, systemDark );
+	}, [ size, indent, wrapping, theme, completion, systemDark ] );
+
+	useEffect( () => {
+		if ( confirm ) {
+			confirmation.current?.querySelector( 'button' )?.focus();
+		}
+	}, [ confirm ] );
+
+	function requestClose() {
+		if ( confirm ) {
+			resume();
+		} else if ( dirty ) {
+			setConfirm( true );
+		} else {
+			close();
+		}
+	}
+
+	function resume() {
+		setConfirm( false );
+		editor.current?.view.focus();
+	}
+
+	function applyDraft() {
+		if ( confirm ) {
+			return;
+		}
+		const value = editor.current?.view.state.doc.toString() ?? draft;
+		switch ( apply( original, value ) ) {
+			case 'conflict':
+				setProblem( __( 'Additional CSS changed elsewhere. Copy your draft if needed, then reopen the editor to work from the current CSS.', 'od-css-editor' ) );
+				break;
+			case 'unavailable':
+				setProblem( __( 'Global styles are unavailable or currently saving. Try again when the site editor is ready.', 'od-css-editor' ) );
+				break;
+			default:
+				close();
+		}
+	}
+
+	function run( command: ( view: NonNullable< typeof editor.current >[ 'view' ] ) => boolean, focus = true ) {
+		const view = editor.current?.view;
+		if ( view ) {
+			command( view );
+			if ( focus ) {
+				view.focus();
+			}
+		}
+	}
+
+	return (
+		<Modal title={ __( 'OD CSS Editor', 'od-css-editor' ) }
+			className={ `od-css-editor-modal${ fullscreen ? ' is-fullscreen' : '' }` }
+			onRequestClose={ requestClose } shouldCloseOnClickOutside={ false } shouldCloseOnEsc={ false }
+			isDismissible={ false } headerActions={ <Button size="compact" icon={ closeIcon } label={ __( 'Close', 'od-css-editor' ) } onClick={ requestClose } /> }
+			onKeyDown={ ( event ) => {
+				if ( event.key === 'Escape' && ! event.defaultPrevented && ! event.nativeEvent.isComposing ) {
+					event.preventDefault();
+					event.stopPropagation();
+					requestClose();
+				}
+			} }>
+			<div className="od-css-editor-frame" onKeyDownCapture={ ( event ) => {
+				if ( ( event.ctrlKey || event.metaKey ) && event.key.toLowerCase() === 's' ) {
+					event.preventDefault();
+					event.stopPropagation();
+					applyDraft();
+				}
+			} }>
+				<div className="od-css-editor-toolbar" role="group" aria-label={ __( 'Editing tools', 'od-css-editor' ) }>
+					<Button variant="secondary" onClick={ () => run( undo ) }>{ __( 'Undo', 'od-css-editor' ) }</Button>
+					<Button variant="secondary" onClick={ () => run( redo ) }>{ __( 'Redo', 'od-css-editor' ) }</Button>
+					<Button variant="secondary" onClick={ () => run( openSearchPanel, false ) }>{ __( 'Search and replace', 'od-css-editor' ) }</Button>
+					<Button variant="tertiary" aria-pressed={ wrapping } onClick={ () => setPreferences( { wrapping: ! wrapping } ) }>{ __( 'Wrap lines', 'od-css-editor' ) }</Button>
+					<Button variant="tertiary" aria-expanded={ settings } onClick={ () => showSettings( ! settings ) }>{ __( 'Preferences', 'od-css-editor' ) }</Button>
+					<Button variant="tertiary" aria-pressed={ fullscreen } onClick={ () => setFullscreen( ! fullscreen ) }>{ __( 'Fullscreen', 'od-css-editor' ) }</Button>
+				</div>
+				{ settings && <div className="od-css-editor-settings" role="group" aria-label={ __( 'Preferences', 'od-css-editor' ) }>
+					<label>{ __( 'Font size', 'od-css-editor' ) }
+						<select value={ size } onChange={ ( event ) => setPreferences( { size: Number( event.currentTarget.value ) } ) }>
+							{ Array.from( { length: 23 }, ( _, i ) => i + 10 ).map( ( value ) =>
+								<option key={ value } value={ value }>{ value } px</option> ) }
+						</select>
+					</label>
+					<label>{ __( 'Indentation', 'od-css-editor' ) }
+						<select value={ indent } onChange={ ( event ) => setPreferences( { indent: event.currentTarget.value as Preferences[ 'indent' ] } ) }>
+							<option value="2">{ __( '2 spaces', 'od-css-editor' ) }</option>
+							<option value="4">{ __( '4 spaces', 'od-css-editor' ) }</option>
+							<option value="tab">{ __( 'Tab character', 'od-css-editor' ) }</option>
+						</select>
+					</label>
+					<label>{ __( 'Color scheme', 'od-css-editor' ) }
+						<select value={ theme } onChange={ ( event ) => setPreferences( { theme: event.currentTarget.value as Preferences[ 'theme' ] } ) }>
+							<option value="system">{ __( 'System', 'od-css-editor' ) }</option>
+							<option value="light">{ __( 'Light', 'od-css-editor' ) }</option>
+							<option value="dark">{ __( 'Dark', 'od-css-editor' ) }</option>
+						</select>
+					</label>
+					<label>
+						<input type="checkbox" checked={ completion } onChange={ ( event ) => setPreferences( { completion: event.currentTarget.checked } ) } />
+						{ __( 'Autocomplete', 'od-css-editor' ) }
+					</label>
+				</div> }
+				<div ref={ host } className="od-css-editor-host" dir="ltr" />
+				<div className="od-css-editor-status">
+					<span>CSS</span>
+					<span>{ indent === 'tab' ? __( 'Tab character', 'od-css-editor' ) : indent === '4' ? __( '4 spaces', 'od-css-editor' ) : __( '2 spaces', 'od-css-editor' ) }</span>
+					<Button variant="tertiary" onClick={ () => run( openLintPanel, false ) }>
+						{ __( 'Errors', 'od-css-editor' ) } { counts.error } · { __( 'Warnings', 'od-css-editor' ) } { counts.warning }
+					</Button>
+					<small id="od-css-editor-tab-help">{ __( 'Toggle Tab focus mode with Ctrl+M (Option+Shift+M on Mac), then press Tab to leave the code field.', 'od-css-editor' ) }</small>
+				</div>
+				{ problem && <Notice status="error" isDismissible={ false }>{ problem }</Notice> }
+				{ confirm && <div ref={ confirmation } role="group" aria-label={ __( 'Discard CSS changes?', 'od-css-editor' ) }>
+					<p>{ __( 'Discard CSS changes?', 'od-css-editor' ) }</p>
+					<div className="od-css-editor-footer">
+						<Button variant="secondary" onClick={ resume }>{ __( 'Continue editing', 'od-css-editor' ) }</Button>
+						<Button variant="primary" isDestructive onClick={ close }>{ __( 'Discard changes', 'od-css-editor' ) }</Button>
+					</div>
+				</div> }
+				{ ! confirm && <div className="od-css-editor-footer">
+					<Button variant="tertiary" onClick={ requestClose }>{ __( 'Cancel', 'od-css-editor' ) }</Button>
+					<Button variant="primary" disabled={ ! dirty } onClick={ applyDraft }>{ __( 'Apply', 'od-css-editor' ) }</Button>
+				</div> }
+			</div>
+		</Modal>
+	);
+}

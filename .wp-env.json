@@ -1,9 +1,16 @@
 {
   "$schema": "https://schemas.wp.org/trunk/wp-env.json",
   "autoPort": true,
-  "plugins": ["."],
+  "plugins": [
+    "."
+  ],
   "config": {
     "WP_DEBUG": true,
     "SCRIPT_DEBUG": true
-  }
+  },
+  "core": "https://wordpress.org/wordpress-7.2-RC4.zip",
+  "phpVersion": "8.2",
+  "themes": [
+    "./tests/fixtures/od-css-editor-fixture"
+  ]
 }

@@ -1,29 +1,48 @@
 # OD CSS Editor
 
-## 開発環境
+WordPress サイトエディターの「追加 CSS」を編集するための CodeMirror 6 エディターです。対応環境は WordPress 7.2 系、PHP 8.2 以上、ブロックテーマです。
 
-Node.js 22.13 以上、npm、PHP 8.2 以上、Composer 2、Docker と Docker Compose v2 を使います。プラグインの動作要件は WordPress 6.7 以上と PHP 8.2 以上です。
+## 使い方
+
+1. [GitHub Releases](https://github.com/Olein-jp/od-css-editor/releases) の ZIP をインストールし、プラグインを有効にします。
+2. サイトエディターの編集画面で、トップバーの「OD CSS Editor」アイコンを選び、サイドバーの「CSS エディターを開く」を押します。ピン留めを解除した場合は、サイトエディターの「オプション」→「パネル」からサイドバーを開けます。
+3. 編集後に「適用」を押すとプレビューに反映されます。公開にはサイトエディター標準の「保存」を使います。
+
+全画面表示、検索・置換、入力補完、構文診断に対応しています。CSS はグローバルスタイルに保存され、プラグイン停止後も有効です。
+
+## 開発と検証
+
+Node.js 22.13 以上、PHP 8.2、Composer 2、Docker と Docker Compose v2 を使います。
 
 ```sh
 npm ci
 composer install
-npm run env:start
+npm run build
+npm run typecheck
+npm test
 composer lint
+npm run env:start
+npx wp-env run tests-cli wp core update-db
+npx playwright install chromium
+OD_CSS_EDITOR_URL=http://localhost:8889 npm run test:e2e
+npm run package
 ```
 
-WordPress は `npm run env:start` が表示する URL で開けます。既定のポートが使用中の場合は空きポートを選びます。停止するには `npm run env:stop` を実行します。
+`OD_CSS_EDITOR_URL` には wp-env が表示したテストサイトの URL を指定します。E2E は専用サイトのグローバルスタイルを編集します。配布 ZIP は `dist/od-css-editor.zip` に生成されます。
 
-## 翻訳
-
-テキストドメインは `od-css-editor` です。WordPress の翻訳関数を使って原文を記述します。開発環境を起動してから `npm run i18n:pot` で POT を更新し、`languages/od-css-editor-ja.po` などの PO を編集します。`npm run i18n:mo` で WordPress が読み込む MO を生成できます。配布用の MO はリリース時に生成します。
-
-## リリース
-
-プラグインヘッダーの `Version` をリリースするバージョンと合わせ、そのコミットに `0.0.0` のような数字3組のタグを付けて GitHub にプッシュします。
+独自プリセットと購読者権限を検証する場合は、テストサイトで次のコマンドを実行します。テスト後に元のテーマへ戻せます。
 
 ```sh
-git tag 0.0.0
-git push origin 0.0.0
+npx wp-env run tests-cli wp theme activate od-css-editor-fixture
+npx wp-env run tests-cli wp user create od-css-editor-subscriber od-css-editor-subscriber@example.test --role=subscriber --user_pass=css-editor-test
+OD_CSS_EDITOR_FIXTURE=1 OD_CSS_EDITOR_SUBSCRIBER=1 OD_CSS_EDITOR_URL=http://localhost:8889 npm run test:e2e
+npx wp-env run tests-cli wp theme activate twentytwentyfive
 ```
 
-GitHub Actions が Composer の実行時依存関係と翻訳を含む `od-css-editor.zip` を作り、[GitHub Releases](https://github.com/Olein-jp/od-css-editor/releases) に掲載します。WordPress には Release に添付された ZIP をアップロードします。新しいバージョンを公開すると、WordPress のプラグイン画面から更新できます。
+翻訳原文は WordPress の翻訳関数で記述します。 `npm run i18n:pot` で POT を更新し、PO を編集した後、 `npm run i18n:build` で WordPress 用の JSON と MO を生成します。
+
+リリース時はプラグインヘッダーと `readme.txt` のバージョンを合わせ、検証済みのコミットに数値タグを付けます。GitHub Actions が配布 ZIP をビルドし、GitHub Releases に公開します。
+
+- [開発仕様書](docs/specification.md)
+- [アーキテクチャ](docs/architecture.md)
+- [互換性と検証状況](docs/compatibility.md)

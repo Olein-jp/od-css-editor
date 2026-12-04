@@ -1,16 +1,259 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OD CSS Editor 0.0.0\n"
-"PO-Revision-Date: 2026-12-04 00:00+0900\n"
-"Last-Translator: Koji Kuno\n"
-"Language-Team: Japanese\n"
-"Language: ja\n"
+"Project-Id-Version: OD CSS Editor 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/Olein-jp/od-css-editor/issues\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Language: ja\n"
+"Language-Team: Japanese\n"
+"Last-Translator: Koji Kuno\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#. Description of the plugin
+#: src/editor-modal.tsx:158 src/editor-modal.tsx:178
+msgid "2 spaces"
+msgstr "スペース 2 個"
+
+#: src/editor-modal.tsx:159 src/editor-modal.tsx:178
+msgid "4 spaces"
+msgstr "スペース 4 個"
+
 #: od-css-editor.php
-msgid "Development scaffold for OD CSS Editor."
-msgstr "OD CSS Editor の開発基盤です。"
+msgid "A CodeMirror editor for Additional CSS in the WordPress Site Editor."
+msgstr "WordPress サイトエディターの追加 CSS を CodeMirror で編集します。"
+
+#: src/editor-modal.tsx:102
+msgid "Additional CSS changed elsewhere. Copy your draft if needed, then reopen the editor to work from the current CSS."
+msgstr "追加 CSS が別の箇所で変更されました。必要に応じて草稿をコピーし、エディターを開き直して最新の CSS を編集してください。"
+
+#: src/code-editor.ts:73
+msgid "Additional CSS code"
+msgstr "追加 CSS コード"
+
+#: src/editor-modal.tsx:194
+msgid "Apply"
+msgstr "適用"
+
+#: src/editor-modal.tsx:172
+msgid "Autocomplete"
+msgstr "入力補完"
+
+#: src/code-editor.ts:29
+msgid "CSS expressions are obsolete."
+msgstr "CSS の expression() は廃止されています。"
+
+#: src/editor-modal.tsx:193
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: src/code-editor.ts:55 src/editor-modal.tsx:126
+msgid "Close"
+msgstr "閉じる"
+
+#: src/editor-modal.tsx:163
+msgid "Color scheme"
+msgstr "配色"
+
+#: src/code-editor.ts:36
+msgid "Completions"
+msgstr "入力補完候補"
+
+#: src/editor-modal.tsx:188
+msgid "Continue editing"
+msgstr "編集を続ける"
+
+#: src/code-editor.ts:37
+msgid "Control character"
+msgstr "制御文字"
+
+#: src/editor-modal.tsx:167
+msgid "Dark"
+msgstr "ダーク"
+
+#: src/code-editor.ts:38
+msgid "Diagnostics"
+msgstr "診断結果"
+
+#: src/editor-modal.tsx:185 src/editor-modal.tsx:186
+msgid "Discard CSS changes?"
+msgstr "CSS の変更を破棄しますか？"
+
+#: src/editor-modal.tsx:189
+msgid "Discard changes"
+msgstr "変更を破棄"
+
+#: src/editor-modal.tsx:141
+msgid "Editing tools"
+msgstr "編集ツール"
+
+#: src/editor-modal.tsx:180
+msgid "Errors"
+msgstr "エラー"
+
+#: src/code-editor.ts:46
+msgid "Find"
+msgstr "検索"
+
+#: src/code-editor.ts:60
+msgid "Fold line"
+msgstr "行を折りたたむ"
+
+#: src/code-editor.ts:62
+msgid "Folded code"
+msgstr "折りたたまれたコード"
+
+#: src/editor-modal.tsx:150
+msgid "Font size"
+msgstr "フォントサイズ"
+
+#: src/editor-modal.tsx:147
+msgid "Fullscreen"
+msgstr "全画面"
+
+#: src/editor-modal.tsx:105
+msgid "Global styles are unavailable or currently saving. Try again when the site editor is ready."
+msgstr "グローバルスタイルが読み込めないか、保存中です。サイトエディターの準備ができてから再試行してください。"
+
+#: src/code-editor.ts:57
+msgid "Go"
+msgstr "移動"
+
+#: src/code-editor.ts:56
+msgid "Go to line"
+msgstr "行に移動"
+
+#: src/editor-modal.tsx:156
+msgid "Indentation"
+msgstr "インデント"
+
+#: src/code-editor.ts:27
+msgid "Invalid or incomplete CSS syntax."
+msgstr "CSS の構文が不正または不完全です。"
+
+#: src/editor-modal.tsx:166
+msgid "Light"
+msgstr "ライト"
+
+#: src/index.tsx:26
+msgid "Loading CSS editor…"
+msgstr "CSS エディターを読み込んでいます…"
+
+#: src/code-editor.ts:52
+msgid "Match case"
+msgstr "大文字と小文字を区別"
+
+#: src/code-editor.ts:48
+msgid "Next match"
+msgstr "次の一致"
+
+#: src/code-editor.ts:58
+msgid "No diagnostics"
+msgstr "診断結果はありません"
+
+#: src/editor-modal.tsx:123 src/index.tsx:15
+msgid "OD CSS Editor"
+msgstr "OD CSS Editor"
+
+#: src/index.tsx:23
+msgid "Open CSS Editor"
+msgstr "CSS エディターを開く"
+
+#: src/editor-modal.tsx:146 src/editor-modal.tsx:149
+msgid "Preferences"
+msgstr "設定"
+
+#: src/code-editor.ts:49
+msgid "Previous match"
+msgstr "前の一致"
+
+#: src/editor-modal.tsx:143
+msgid "Redo"
+msgstr "やり直す"
+
+#: src/code-editor.ts:53
+msgid "Regular expression"
+msgstr "正規表現"
+
+#: src/code-editor.ts:47
+msgid "Replace"
+msgstr "置換"
+
+#: src/code-editor.ts:51
+msgid "Replace all"
+msgstr "すべて置換"
+
+#: src/code-editor.ts:45
+msgid "Replace current match"
+msgstr "現在の一致を置換"
+
+#: src/editor-modal.tsx:144
+msgid "Search and replace"
+msgstr "検索・置換"
+
+#: src/code-editor.ts:50
+msgid "Select all matches"
+msgstr "すべての一致を選択"
+
+#: src/code-editor.ts:39
+msgid "Selection deleted"
+msgstr "選択範囲を削除しました"
+
+#: src/editor-modal.tsx:165
+msgid "System"
+msgstr "システム"
+
+#: src/editor-modal.tsx:160 src/editor-modal.tsx:178
+msgid "Tab character"
+msgstr "タブ文字"
+
+#: src/code-editor.ts:28
+msgid "The declaration needs a value."
+msgstr "宣言に値を指定してください。"
+
+#: src/code-editor.ts:59
+msgid "Toggle Tab focus mode"
+msgstr "Tab キーのフォーカス移動を切り替える"
+
+#: src/editor-modal.tsx:182
+msgid "Toggle Tab focus mode with Ctrl+M (Option+Shift+M on Mac), then press Tab to leave the code field."
+msgstr "Ctrl+M（Mac は Option+Shift+M）でフォーカス移動に切り替え、Tab キーでコード入力欄から移動できます。"
+
+#: src/editor-modal.tsx:142
+msgid "Undo"
+msgstr "元に戻す"
+
+#: src/code-editor.ts:44
+msgid "Unfold"
+msgstr "展開"
+
+#: src/code-editor.ts:61
+msgid "Unfold line"
+msgstr "行を展開する"
+
+#: src/editor-modal.tsx:180
+msgid "Warnings"
+msgstr "警告"
+
+#: src/code-editor.ts:54
+msgid "Whole word"
+msgstr "単語単位"
+
+#: src/editor-modal.tsx:145
+msgid "Wrap lines"
+msgstr "行の折り返し"
+
+#: src/code-editor.ts:40
+msgid "on line"
+msgstr "行"
+
+#: src/code-editor.ts:41
+msgid "replaced $ matches"
+msgstr "$ 件を置換しました"
+
+#: src/code-editor.ts:42
+msgid "replaced match on line $"
+msgstr "$ 行目の一致を置換しました"
+
+#: src/code-editor.ts:43
+msgid "to"
+msgstr "から"

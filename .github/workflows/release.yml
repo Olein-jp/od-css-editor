@@ -23,25 +23,34 @@ jobs:
             printf 'Plugin version %s does not match tag %s.\n' "$version" "$GITHUB_REF_NAME" >&2
             exit 1
           fi
+          test "$(sed -n 's/^Stable tag: //p' readme.txt)" = "$version"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.2'
-          tools: composer:v2, wp-cli
-      - name: Build plugin ZIP
-        shell: bash
+          tools: composer:v2
+      - name: Install dependencies
         run: |
-          composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
-          wp i18n make-mo languages
-
-          package_dir="$RUNNER_TEMP/od-css-editor"
-          mkdir -p "$package_dir/languages"
-          cp od-css-editor.php LICENSE "$package_dir/"
-          cp -R vendor "$package_dir/"
-          cp languages/*.mo "$package_dir/languages/"
-
-          cd "$RUNNER_TEMP"
-          zip -qr od-css-editor.zip od-css-editor
+          npm ci
+          composer install --prefer-dist --no-interaction
+      - name: Verify and build the plugin
+        run: |
+          npm run typecheck
+          npm test
+          composer lint
+          npm run build
+          npm run package -- "$RUNNER_TEMP"
       - name: Publish ZIP to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/od-css-editor.zip" --verify-tag --generate-notes
+        shell: bash
+        run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          if [[ -f "$notes" ]]; then
+            gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/od-css-editor.zip" --verify-tag --notes-file "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/od-css-editor.zip" --verify-tag --generate-notes
+          fi

@@ -1,0 +1,97 @@
+.od-css-editor-launcher {
+	padding: 16px;
+}
+
+.od-css-editor-modal.components-modal__frame {
+	width: min(90vw, 1600px);
+	height: 85dvh;
+	max-height: 85dvh;
+}
+
+.od-css-editor-modal.is-fullscreen.components-modal__frame {
+	inset: 0;
+	width: 100%;
+	height: 100dvh;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	border-radius: 0;
+}
+
+.od-css-editor-modal .components-modal__content {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.od-css-editor-modal .components-modal__children-container {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+
+.od-css-editor-frame {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 10px;
+	min-height: 0;
+}
+
+.od-css-editor-toolbar,
+.od-css-editor-settings,
+.od-css-editor-status,
+.od-css-editor-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+
+.od-css-editor-settings {
+	padding: 8px;
+	border: 1px solid #949494;
+}
+
+.od-css-editor-settings label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.od-css-editor-settings input[type="number"] {
+	width: 5em;
+}
+
+.od-css-editor-host {
+	flex: 1;
+	min-height: 0;
+	text-align: start;
+	border: 1px solid #949494;
+}
+
+.od-css-editor-host .cm-editor {
+	height: 100%;
+}
+
+.od-css-editor-host .cm-editor.cm-focused {
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
+	outline-offset: -2px;
+}
+
+.od-css-editor-host .cm-scroller {
+	overflow: auto;
+}
+
+.od-css-editor-swatch {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	margin-inline-end: 0.4em;
+	vertical-align: middle;
+	border: 1px solid currentcolor;
+}
+
+.od-css-editor-footer {
+	justify-content: flex-end;
+}

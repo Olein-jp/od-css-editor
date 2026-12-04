@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "color": {
+      "palette": [{ "slug": "fixture-brand", "name": "Fixture brand", "color": "#123456" }],
+      "gradients": [{ "slug": "fixture-gradient", "name": "Fixture gradient", "gradient": "linear-gradient(90deg,#123456,#abcdef)" }]
+    },
+    "typography": {
+      "fontFamilies": [{ "slug": "fixture-font", "name": "Fixture font", "fontFamily": "serif" }],
+      "fontSizes": [{ "slug": "fixture-size", "name": "Fixture size", "size": "1.5rem" }]
+    },
+    "spacing": {
+      "spacingSizes": [{ "slug": "fixture-space", "name": "Fixture space", "size": "0.875rem" }]
+    },
+    "shadow": {
+      "presets": [{ "slug": "fixture-shadow", "name": "Fixture shadow", "shadow": "0 2px 4px #123456" }]
+    },
+    "layout": {
+      "contentSize": "768px",
+      "wideSize": "1280px"
+    },
+    "custom": {
+      "testLayout": { "navHeight": "42px" }
+    }
+  },
+  "styles": {
+    "css": "body { --od-css-editor-fixture-inherited: theme; }"
+  }
+}

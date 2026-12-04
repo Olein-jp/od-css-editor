@@ -3,7 +3,7 @@
 	<file>od-css-editor.php</file>
 	<rule ref="WordPress">
 		<properties>
-			<property name="minimum_supported_wp_version" value="6.7"/>
+			<property name="minimum_supported_wp_version" value="7.2"/>
 		</properties>
 	</rule>
 	<rule ref="WordPress.WP.I18n">
@@ -17,6 +17,7 @@
 		<properties>
 			<property name="prefixes" type="array">
 				<element value="od_css_editor"/>
+				<element value="OleinDesign"/>
 			</property>
 		</properties>
 	</rule>

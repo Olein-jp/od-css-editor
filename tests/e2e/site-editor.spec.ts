@@ -1,0 +1,328 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const admin = '/wp-admin/site-editor.php?canvas=edit';
+const original = 'body { --od-css-editor-e2e: original; }';
+const launcher = ( page: Page ) => page.getByRole( 'button', { name: 'OD CSS Editor', exact: true } );
+const openButton = ( page: Page ) => page.getByRole( 'button', { name: 'Open CSS Editor', exact: true } );
+const dialog = ( page: Page ) => page.getByRole( 'dialog', { name: 'OD CSS Editor' } );
+const editor = ( page: Page ) => dialog( page ).getByRole( 'textbox', { name: 'Additional CSS code' } );
+
+async function login( page: Page, user = 'admin', password = 'password' ) {
+	await page.goto( '/wp-login.php' );
+	await page.getByLabel( 'Username or Email Address' ).fill( user );
+	await page.getByLabel( 'Password', { exact: true } ).fill( password );
+	await page.getByRole( 'button', { name: 'Log In' } ).click();
+	await page.waitForURL( /wp-admin|profile\.php/ );
+}
+
+async function enter( page: Page ) {
+	await page.goto( admin );
+	const start = page.getByRole( 'button', { name: 'Get started', exact: true } );
+	await expect( launcher( page ).or( start ).first() ).toBeVisible();
+	if ( await start.isVisible() ) {
+		await start.click();
+	}
+	await expect( launcher( page ) ).toBeVisible();
+}
+
+async function open( page: Page ) {
+	if ( ! await openButton( page ).isVisible() ) {
+		await launcher( page ).focus();
+		await launcher( page ).press( 'Enter' );
+	}
+	await openButton( page ).focus();
+	await openButton( page ).press( 'Enter' );
+	await expect( editor( page ) ).toBeFocused();
+}
+
+async function setEditedStyles( page: Page, css: string ) {
+	return page.evaluate( async ( value ) => {
+		const wp = ( window as any ).wp;
+		const core = wp.data.select( 'core' );
+		const id = core.__experimentalGetCurrentGlobalStylesId();
+		const record = core.getEditedEntityRecord( 'root', 'globalStyles', id );
+		const color = { ...record.styles?.color, text: '#29475a' };
+		await wp.data.dispatch( 'core' ).editEntityRecord( 'root', 'globalStyles', id, {
+			styles: { ...record.styles, color, css: value },
+		} );
+		return color;
+	}, css );
+}
+
+async function editedStyles( page: Page ) {
+	return page.evaluate( () => {
+		const core = ( window as any ).wp.data.select( 'core' );
+		const id = core.__experimentalGetCurrentGlobalStylesId();
+		return core.getEditedEntityRecord( 'root', 'globalStyles', id ).styles;
+	} );
+}
+
+test( '既存 CSS の読込、適用、プレビュー、標準保存とフォーカス復帰', async ( { page } ) => {
+	const value = `applied-${ Date.now() }`;
+	const draft = `body { --od-css-editor-e2e: ${ value }; }`;
+	await login( page );
+	await enter( page );
+	const savedColor = await setEditedStyles( page, original );
+	await open( page );
+	await expect( editor( page ) ).toHaveText( original );
+	await editor( page ).fill( draft );
+	await expect( editor( page ) ).toHaveText( draft );
+	expect( ( await editedStyles( page ) ).css ).toBe( original );
+
+	const cssWrites: string[] = [];
+	page.on( 'request', ( request ) => {
+		if ( /global-styles/.test( request.url() ) && request.method() === 'POST' ) {
+			cssWrites.push( request.url() );
+		}
+	} );
+	await editor( page ).press( 'Control+s' );
+	await expect( dialog( page ) ).toHaveCount( 0 );
+	await expect( openButton( page ) ).toBeFocused();
+	expect( ( await editedStyles( page ) ).css ).toBe( draft );
+	expect( ( await editedStyles( page ) ).color ).toEqual( savedColor );
+	expect( cssWrites ).toEqual( [] );
+	await expect( page.frameLocator( 'iframe[name="editor-canvas"]' ).locator( 'body' ) ).toHaveCSS( '--od-css-editor-e2e', value );
+
+	const save = page.getByRole( 'button', { name: 'Save', exact: true } );
+	await save.first().click();
+	const confirmation = page.getByRole( 'button', { name: /Save changes|^Save$/ } ).last();
+	if ( await confirmation.isVisible() && await confirmation.isEnabled() ) {
+		await confirmation.click();
+	}
+	await expect.poll( () => cssWrites.length ).toBeGreaterThan( 0 );
+	await expect.poll( () => page.evaluate( () => {
+		const core = ( window as any ).wp.data.select( 'core' );
+		const id = core.__experimentalGetCurrentGlobalStylesId();
+		return core.getEntityRecord( 'root', 'globalStyles', id )?.styles?.css;
+	} ) ).toBe( draft );
+
+	await page.reload();
+	await expect( launcher( page ) ).toBeVisible();
+	await open( page );
+	await expect( editor( page ) ).toHaveText( draft );
+	await page.goto( '/' );
+	await expect( page.locator( 'body' ) ).toHaveCSS( '--od-css-editor-e2e', value );
+	await expect( page.locator( 'script[src*="od-css-editor"], link[href*="od-css-editor"]' ) ).toHaveCount( 0 );
+} );
+
+test( '検索、診断、全画面、競合、破棄とキーボード操作', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	await setEditedStyles( page, original );
+	await open( page );
+
+	await dialog( page ).getByRole( 'button', { name: 'Fullscreen' } ).click();
+	await expect( dialog( page ) ).toHaveClass( /is-fullscreen/ );
+	await dialog( page ).getByRole( 'button', { name: 'Search and replace' } ).click();
+	await expect( dialog( page ).getByRole( 'textbox', { name: 'Find' } ) ).toBeVisible();
+	await dialog( page ).getByRole( 'textbox', { name: 'Find' } ).press( 'Escape' );
+	await expect( dialog( page ) ).toBeVisible();
+	await expect( dialog( page ).getByRole( 'textbox', { name: 'Find' } ) ).toHaveCount( 0 );
+
+	await editor( page ).fill( '' );
+	await editor( page ).press( 'Tab' );
+	await expect( editor( page ) ).toHaveText( '  ', { ignoreCase: false } );
+	await editor( page ).press( process.platform === 'darwin' ? 'Alt+Shift+m' : 'Control+m' );
+	await editor( page ).press( 'Tab' );
+	await expect( editor( page ) ).not.toBeFocused();
+	await editor( page ).fill( 'a { color: ;' );
+	await expect( dialog( page ).getByRole( 'button', { name: /Errors [1-9]/ } ) ).toBeVisible();
+
+	await setEditedStyles( page, 'body { color: green; }' );
+	await dialog( page ).getByRole( 'button', { name: 'Apply', exact: true } ).click();
+	await expect( dialog( page ).getByText( /Additional CSS changed elsewhere/ ) ).toBeVisible();
+	expect( ( await editedStyles( page ) ).css ).toBe( 'body { color: green; }' );
+	await editor( page ).press( 'Escape' );
+	await expect( dialog( page ).getByRole( 'button', { name: 'Continue editing' } ) ).toBeFocused();
+	await dialog( page ).getByRole( 'button', { name: 'Continue editing' } ).press( 'Enter' );
+	await expect( editor( page ) ).toBeFocused();
+	await dialog( page ).getByRole( 'button', { name: 'Close', exact: true } ).click();
+	await dialog( page ).getByRole( 'button', { name: 'Discard changes' } ).click();
+	await expect( dialog( page ) ).toHaveCount( 0 );
+	await expect( openButton( page ) ).toBeFocused();
+} );
+
+test( 'コア・テーマ・未保存ユーザーのプリセットとローカル変数を補完する', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	await page.evaluate( async () => {
+		const { data } = ( window as any ).wp;
+		const core = data.select( 'core' );
+		const id = core.__experimentalGetCurrentGlobalStylesId();
+		const record = core.getEditedEntityRecord( 'root', 'globalStyles', id );
+		await data.dispatch( 'core' ).editEntityRecord( 'root', 'globalStyles', id, {
+			settings: {
+				...record.settings,
+				color: { ...record.settings?.color, palette: { ...record.settings?.color?.palette, custom: [ { slug: 'od-test-brand', name: 'Test brand', color: '#123456' } ] } },
+				custom: { layout: { headerHeight: '80px' } },
+			},
+		} );
+	} );
+	await open( page );
+	await expect.poll( () => page.evaluate( () => {
+		const styles = ( window as any ).wp.data.select( 'core/editor' ).getEditorSettings().styles;
+		return styles.some( ( sheet: { css?: string } ) => sheet.css?.includes( '--wp--preset--color--od-test-brand' ) );
+	} ) ).toBe( true );
+	await editor( page ).fill( ':root { --od-local: red; } a { color: var(--wp--preset--color--od-test); }' );
+	await editor( page ).evaluate( ( node ) => {
+		const line = node.querySelector( '.cm-line' )!;
+		const walker = document.createTreeWalker( line, NodeFilter.SHOW_TEXT );
+		while ( walker.nextNode() ) {
+			const text = walker.currentNode;
+			const offset = text.textContent?.indexOf( '--wp--preset--color--od-test' ) ?? -1;
+			if ( offset >= 0 ) {
+				window.getSelection()?.collapse( text, offset + '--wp--preset--color--od-test'.length );
+				break;
+			}
+		}
+	} );
+	await page.keyboard.press( 'Control+Space' );
+	await expect( dialog( page ).getByRole( 'option', { name: /--wp--preset--color--od-test-brand/ } ) ).toBeVisible();
+	await expect( dialog( page ).locator( '.od-css-editor-swatch' ).first() ).toBeVisible();
+	await dialog( page ).getByRole( 'option', { name: /--wp--preset--color--od-test-brand/ } ).click();
+	await expect( editor( page ) ).toContainText( 'var(--wp--preset--color--od-test-brand);' );
+
+	await editor( page ).fill( ':root { --od-local: red; } a { height: var(--wp--custom--layout--head' );
+	await page.keyboard.press( 'Control+Space' );
+	await expect( dialog( page ).getByRole( 'option', { name: /--wp--custom--layout--header-height/ } ) ).toBeVisible();
+	await editor( page ).press( 'Escape' );
+	await editor( page ).fill( ':root { --od-local: red; } a { color: var(--od-' );
+	await editor( page ).press( 'Control+Space' );
+	await expect( dialog( page ).getByRole( 'option', { name: /--od-local/ } ) ).toBeVisible();
+} );
+
+test( '100・1,000・5,000 行で入力、検索、補完、構文診断を使える', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	await open( page );
+
+	for ( const rows of [ 100, 1000, 5000 ] ) {
+		const start = Date.now();
+		const sample = Array.from( { length: rows - 1 }, ( _, i ) => `.row-${ i } { color: red; }` ).join( '\n' );
+		await editor( page ).press( 'ControlOrMeta+a' );
+		await editor( page ).evaluate( ( node, text ) => {
+			const clipboardData = new DataTransfer();
+			clipboardData.setData( 'text/plain', text );
+			node.dispatchEvent( new ClipboardEvent( 'paste', { clipboardData, bubbles: true, cancelable: true } ) );
+		}, `${ sample }\na { color: var(--wp--preset--color--` );
+		await editor( page ).press( '-' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.press( 'Control+Space' );
+		await expect( dialog( page ).getByRole( 'option' ).first() ).toBeVisible();
+		await page.keyboard.press( 'Escape' );
+		await expect( dialog( page ).getByRole( 'button', { name: /Errors [1-9]/ } ) ).toBeVisible();
+		await dialog( page ).getByRole( 'button', { name: 'Search and replace' } ).click();
+		await dialog( page ).getByRole( 'textbox', { name: 'Find' } ).fill( '.row-0' );
+		await dialog( page ).getByRole( 'textbox', { name: 'Find' } ).press( 'Enter' );
+		await expect( dialog( page ).locator( '.cm-searchMatch' ).first() ).toBeVisible();
+		await dialog( page ).getByRole( 'textbox', { name: 'Find' } ).press( 'Escape' );
+		console.log( `${ rows } 行の入力・補完・診断・検索: ${ Date.now() - start } ms` );
+	}
+} );
+
+test( 'テストテーマの各種プリセットと継承 CSS の扱い', async ( { page } ) => {
+	test.skip( ! process.env.OD_CSS_EDITOR_FIXTURE, 'wp-env のテストテーマを有効にした構成で実行する。' );
+	await login( page );
+	await enter( page );
+	await page.evaluate( async () => {
+		const { data } = ( window as any ).wp;
+		const core = data.select( 'core' );
+		const id = core.__experimentalGetCurrentGlobalStylesId();
+		const { css: _userCSS, ...styles } = core.getEditedEntityRecord( 'root', 'globalStyles', id ).styles ?? {};
+		await data.dispatch( 'core' ).editEntityRecord( 'root', 'globalStyles', id, { styles } );
+	} );
+	await open( page );
+	await expect( editor( page ) ).toHaveText( '' );
+	await expect( page.frameLocator( 'iframe[name="editor-canvas"]' ).locator( 'body' ) ).toHaveCSS( '--od-css-editor-fixture-inherited', 'theme' );
+	for ( const name of [
+		'--wp--preset--color--fixture-brand',
+		'--wp--preset--gradient--fixture-gradient',
+		'--wp--preset--font-size--fixture-size',
+		'--wp--preset--font-family--fixture-font',
+		'--wp--preset--spacing--fixture-space',
+		'--wp--preset--shadow--fixture-shadow',
+		'--wp--style--global--content-size',
+		'--wp--style--global--wide-size',
+		'--wp--custom--test-layout--nav-height',
+	] ) {
+		await editor( page ).fill( `a { color: var(${ name }` );
+		await page.keyboard.press( 'Control+Space' );
+		await expect( dialog( page ).getByRole( 'option', { name: new RegExp( name ) } ) ).toBeVisible();
+		await page.keyboard.press( 'Escape' );
+	}
+} );
+
+test( '標準の追加 CSS から編集を引き継ぎ、通常の投稿エディターには読み込まない', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	await page.getByRole( 'button', { name: 'Styles', exact: true } ).click();
+	const guide = page.getByRole( 'dialog', { name: 'Welcome to Styles' } );
+	const more = page.getByRole( 'button', { name: 'More', exact: true } ).last();
+	await expect( guide.or( more ).first() ).toBeVisible();
+	if ( await guide.isVisible() ) {
+		await guide.getByRole( 'button', { name: 'Close', exact: true } ).click();
+	}
+	await more.click();
+	await page.getByRole( 'menuitem', { name: 'Additional CSS', exact: true } ).click();
+	const native = page.getByRole( 'textbox', { name: 'Additional CSS', exact: true } );
+	await expect( native ).toHaveValue( ( await editedStyles( page ) ).css ?? '' );
+	const nativeDraft = 'body { --od-css-native-css: yes; }';
+	await native.fill( nativeDraft );
+	await open( page );
+	await expect( editor( page ) ).toHaveText( nativeDraft );
+	await editor( page ).press( 'Escape' );
+	await expect( dialog( page ) ).toHaveCount( 0 );
+
+	page.on( 'dialog', ( prompt ) => prompt.accept() );
+	await page.goto( '/wp-admin/post-new.php' );
+	await expect( page.locator( 'script[src*="od-css-editor"], link[href*="od-css-editor"]' ) ).toHaveCount( 0 );
+} );
+
+test( 'ピン留め解除を尊重し、オプションメニューから開ける', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	await launcher( page ).click();
+	await page.getByRole( 'button', { name: 'Unpin from toolbar' } ).click();
+	await expect( launcher( page ) ).toHaveCount( 0 );
+	await page.reload();
+	await page.getByRole( 'button', { name: 'Options', exact: true } ).click();
+	await page.getByRole( 'menuitem', { name: 'Panels', exact: true } ).press( 'ArrowRight' );
+	await page.getByRole( 'menuitemcheckbox', { name: 'OD CSS Editor', exact: true } ).click();
+	await expect( openButton( page ) ).toBeVisible();
+	await page.getByRole( 'button', { name: 'Pin to toolbar', exact: true } ).click();
+	await expect( launcher( page ) ).toBeVisible();
+} );
+
+test( '追加 CSS を編集できないアカウントにはアセットも起動ボタンも表示されない', async ( { page } ) => {
+	test.skip( ! process.env.OD_CSS_EDITOR_SUBSCRIBER, '専用サイトに E2E 用の購読者を作成して実行する。' );
+	await login( page, 'od-css-editor-subscriber', 'css-editor-test' );
+	await page.goto( admin );
+	await expect( launcher( page ) ).toHaveCount( 0 );
+	await expect( page.locator( 'script[src*="od-css-editor"], link[href*="od-css-editor"]' ) ).toHaveCount( 0 );
+	const response = await page.request.get( '/?rest_route=/wp/v2/global-styles/themes/twentytwentyfive&context=edit' );
+	expect( [ 401, 403 ] ).toContain( response.status() );
+} );
+
+test( 'WordPress が CSS の保存を拒否した場合は草稿と保存済みの値を保持する', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	await open( page );
+	await editor( page ).fill( '<' );
+	await dialog( page ).getByRole( 'button', { name: 'Apply', exact: true } ).click();
+	const state = await page.evaluate( async () => {
+		const { data } = ( window as any ).wp;
+		const core = data.select( 'core' );
+		const entity = [ 'root', 'globalStyles', core.__experimentalGetCurrentGlobalStylesId() ];
+		const original = core.getEntityRecord( ...entity )?.styles?.css;
+		await data.dispatch( 'core' ).saveEditedEntityRecord( ...entity );
+		return {
+			error: core.getLastEntitySaveError( ...entity )?.code,
+			saved: core.getEntityRecord( ...entity )?.styles?.css,
+			edited: core.getEditedEntityRecord( ...entity )?.styles?.css,
+			original,
+		};
+	} );
+	expect( state.error ).toBe( 'rest_custom_css_illegal_markup' );
+	expect( state.saved ).toBe( state.original );
+	expect( state.edited ).toBe( '<' );
+} );
