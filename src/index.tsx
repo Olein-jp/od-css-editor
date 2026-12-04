@@ -1,6 +1,8 @@
+import { store as commands, useCommand } from '@wordpress/commands';
 import { Button, PanelRow } from '@wordpress/components';
+import { useSelect } from '@wordpress/data';
 import { PluginSidebar } from '@wordpress/editor';
-import { lazy, Suspense, useState } from '@wordpress/element';
+import { lazy, Suspense, useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { code } from '@wordpress/icons';
 import { registerPlugin } from '@wordpress/plugins';
@@ -9,27 +11,52 @@ import './style.css';
 
 const EditorModal = lazy( () => import( './editor-modal' ) );
 
+function EditorLaunchers( { css, apply }: Pick< ReturnType< typeof useGlobalStylesAdapter >, 'css' | 'apply' > ) {
+	const [ session, setSession ] = useState< string | null >( null );
+	const [ commandRequested, setCommandRequested ] = useState( false );
+	const paletteOpen = useSelect( ( select ) => select( commands ).isOpen(), [] );
+	const title = __( 'OD CSS Editor', 'od-css-editor' );
+
+	useCommand( {
+		name: 'od-css-editor/open',
+		label: title,
+		icon: code,
+		disabled: session !== null || commandRequested,
+		callback: ( { close } ) => {
+			close();
+			setCommandRequested( true );
+		},
+	} );
+
+	useEffect( () => {
+		if ( commandRequested && ! paletteOpen ) {
+			// コマンドパレットの終了とフォーカス復帰を待ってからモーダルを開く。
+			setCommandRequested( false );
+			setSession( css );
+		}
+	}, [ commandRequested, paletteOpen, css ] );
+
+	return (
+		<>
+			<PluginSidebar name="global-css" title={ title } icon={ code }>
+				<PanelRow className="od-css-editor-launcher">
+					<Button variant="primary" onClick={ () => setSession( css ) }>
+						{ __( 'Open CSS Editor', 'od-css-editor' ) }
+					</Button>
+				</PanelRow>
+			</PluginSidebar>
+			{ session !== null && (
+				<Suspense fallback={ <span className="screen-reader-text" role="status">{ __( 'Loading CSS editor…', 'od-css-editor' ) }</span> }>
+					<EditorModal original={ session } apply={ apply } close={ () => setSession( null ) } />
+				</Suspense>
+			) }
+		</>
+	);
+}
+
 function Launcher() {
 	const { id, ready, css, apply } = useGlobalStylesAdapter();
-	const [ session, setSession ] = useState< { id: number; css: string } | null >( null );
-	const title = __( 'OD CSS Editor', 'od-css-editor' );
-	if ( ! ready || ! id ) {
-		return null;
-	}
-	return (
-		<PluginSidebar name="global-css" title={ title } icon={ code }>
-			<PanelRow className="od-css-editor-launcher" key={ id }>
-				<Button variant="primary" onClick={ () => setSession( { id, css } ) }>
-					{ __( 'Open CSS Editor', 'od-css-editor' ) }
-				</Button>
-				{ session?.id === id && (
-					<Suspense fallback={ <span role="status">{ __( 'Loading CSS editor…', 'od-css-editor' ) }</span> }>
-						<EditorModal original={ session.css } apply={ apply } close={ () => setSession( null ) } />
-					</Suspense>
-				) }
-			</PanelRow>
-		</PluginSidebar>
-	);
+	return ready && id ? <EditorLaunchers key={ id } css={ css } apply={ apply } /> : null;
 }
 
 registerPlugin( 'od-css-editor', { render: Launcher } );

@@ -142,6 +142,35 @@ test( '検索、診断、全画面、競合、破棄とキーボード操作', a
 	await expect( openButton( page ) ).toBeFocused();
 } );
 
+test( 'コマンドパレットから直接起動し、変更の破棄確認とフォーカス復帰が機能する', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	await setEditedStyles( page, original );
+
+	await launcher( page ).focus();
+	await page.keyboard.press( 'ControlOrMeta+k' );
+	const palette = page.getByRole( 'dialog', { name: 'Command palette' } );
+	const search = palette.getByRole( 'combobox' );
+	await search.fill( 'OD CSS Editor' );
+	await expect( palette.getByRole( 'option', { name: /OD CSS Editor/ } ) ).toBeVisible();
+	await search.press( 'Enter' );
+
+	await expect( palette ).toHaveCount( 0 );
+	await expect( editor( page ) ).toBeFocused();
+	await expect( editor( page ) ).toHaveText( original );
+	await editor( page ).fill( 'body { color: purple; }' );
+	await expect( editor( page ) ).toHaveText( 'body { color: purple; }' );
+	await dialog( page ).getByRole( 'button', { name: 'Close', exact: true } ).click();
+	const discard = dialog( page ).getByRole( 'button', { name: 'Discard changes' } );
+	await expect( discard ).toBeVisible();
+	await discard.click();
+
+	await expect( dialog( page ) ).toHaveCount( 0 );
+	await expect( openButton( page ) ).toHaveCount( 0 );
+	await expect( launcher( page ) ).toBeFocused();
+	expect( ( await editedStyles( page ) ).css ).toBe( original );
+} );
+
 test( 'コア・テーマ・未保存ユーザーのプリセットとローカル変数を補完する', async ( { page } ) => {
 	await login( page );
 	await enter( page );
@@ -299,6 +328,8 @@ test( '追加 CSS を編集できないアカウントにはアセットも起�
 	await page.goto( admin );
 	await expect( launcher( page ) ).toHaveCount( 0 );
 	await expect( page.locator( 'script[src*="od-css-editor"], link[href*="od-css-editor"]' ) ).toHaveCount( 0 );
+	expect( await page.evaluate( () => ( window as any ).wp?.data?.select( 'core/commands' )?.getCommands()
+		.some( ( command: { name: string } ) => command.name === 'od-css-editor/open' ) ?? false ) ).toBe( false );
 	const response = await page.request.get( '/?rest_route=/wp/v2/global-styles/themes/twentytwentyfive&context=edit' );
 	expect( [ 401, 403 ] ).toContain( response.status() );
 } );

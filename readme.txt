@@ -4,7 +4,7 @@ Tags: css, site editor, global styles
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,13 +14,16 @@ A CodeMirror editor for Additional CSS in the WordPress Site Editor.
 
 OD CSS Editor provides an editing workspace with fullscreen mode, CSS syntax highlighting, search and replace, diagnostics, and WordPress preset and CSS variable autocomplete.
 
-Open the Site Editor in edit mode, select the OD CSS Editor toolbar icon, and choose Open CSS Editor. If you unpin the icon, use Options → Panels in the Site Editor. Apply the draft to preview your CSS and use the Site Editor's Save action to publish it.
+Open the Site Editor in edit mode, select the OD CSS Editor toolbar icon, and choose Open CSS Editor. You can also search for OD CSS Editor in the Command Palette to open it directly. If you unpin the icon, use Options → Panels in the Site Editor. Apply the draft to preview your CSS and use the Site Editor's Save action to publish it.
 
 == Installation ==
 
 Install the ZIP from GitHub Releases and activate the plugin. Use a block theme and an account with permission to edit Additional CSS.
 
 == Changelog ==
+
+= 0.2.0 =
+* Open OD CSS Editor directly from the WordPress Command Palette.
 
 = 0.1.0 =
 * Initial release. Verified on WordPress 7.2 RC4 with PHP 8.2.
