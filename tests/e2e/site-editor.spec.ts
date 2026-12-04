@@ -315,8 +315,8 @@ test( 'ピン留め解除を尊重し、オプションメニューから開け�
 	await expect( launcher( page ) ).toHaveCount( 0 );
 	await page.reload();
 	await page.getByRole( 'button', { name: 'Options', exact: true } ).click();
-	await page.getByRole( 'menuitem', { name: 'Panels', exact: true } ).press( 'ArrowRight' );
-	await page.getByRole( 'menuitemcheckbox', { name: 'OD CSS Editor', exact: true } ).click();
+	await page.getByRole( 'group', { name: 'Panels', exact: true } )
+		.getByRole( 'menuitemcheckbox', { name: 'OD CSS Editor', exact: true } ).click();
 	await expect( openButton( page ) ).toBeVisible();
 	await page.getByRole( 'button', { name: 'Pin to toolbar', exact: true } ).click();
 	await expect( launcher( page ) ).toBeVisible();

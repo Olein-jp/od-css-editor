@@ -1,10 +1,10 @@
 === OD CSS Editor ===
 Contributors: olein
 Tags: css, site editor, global styles
-Requires at least: 7.2
-Tested up to: 7.2
+Requires at least: 7.1.5
+Tested up to: 7.1.5
 Requires PHP: 8.2
-Stable tag: 0.2.0
+Stable tag: 0.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,9 @@ Open the Site Editor in edit mode, select the OD CSS Editor toolbar icon, and ch
 Install the ZIP from GitHub Releases and activate the plugin. Use a block theme and an account with permission to edit Additional CSS.
 
 == Changelog ==
+
+= 0.2.1 =
+* Support WordPress 7.1.5, including Command Palette launch and the native save flow.
 
 = 0.2.0 =
 * Open OD CSS Editor directly from the WordPress Command Palette.

@@ -8,7 +8,7 @@
     "WP_DEBUG": true,
     "SCRIPT_DEBUG": true
   },
-  "core": "https://wordpress.org/wordpress-7.2-RC4.zip",
+  "core": "https://wordpress.org/wordpress-7.1.5.zip",
   "phpVersion": "8.2",
   "themes": [
     "./tests/fixtures/od-css-editor-fixture"
