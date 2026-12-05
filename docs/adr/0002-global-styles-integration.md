@@ -14,3 +14,11 @@
 [WordPress 7.1.5 の調査](../research/wordpress-7.1.5.md)
 
 [WordPress 7.2 RC4 の調査](../research/wordpress-7.2-rc4.md)
+
+## ブロックタイプと個別ブロックへの拡張方針
+
+ブロックタイプ別 CSS は、サイト全体の CSS と同じ `root/globalStyles` の `styles.blocks[blockName].css` を更新する。個別ブロックの CSS は、選択したブロックの `style.css` を更新し、そのブロックを所有するエンティティの標準保存に任せる。適用時に対象と権限を確認し、最新の編集状態にある対象の CSS だけを更新する。
+
+どちらも「適用」後はコアのプレビューを使う。モーダルでの編集中は草稿を保持し、サイト全体用のライブプレビューを流用しない。対象別の編集中プレビューを追加する場合は、草稿でコアの編集状態を汚さず、キャンバス上の対象だけに表示できることを確認する。
+
+[調査結果と E2E 設計](../research/block-custom-css.md) · [Issue #42](https://github.com/Olein-jp/od-css-editor/issues/42)
