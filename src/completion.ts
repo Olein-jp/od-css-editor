@@ -2,6 +2,7 @@ import { type Completion, type CompletionContext, type CompletionResult } from '
 import { cssCompletionSource } from '@codemirror/lang-css';
 import { syntaxTree } from '@codemirror/language';
 import { type EditorState } from '@codemirror/state';
+import { blockSelectorCompletion, type BlockSelector } from './block-selectors.ts';
 import { type Variable, type PresetType } from './preset-variables.ts';
 
 const localCache = new WeakMap< EditorState[ 'doc' ], Variable[] >();
@@ -100,8 +101,9 @@ export function variableCompletion( context: CompletionContext, variables: Varia
 	};
 }
 
-export function completion( variables: () => Variable[] ) {
-	return ( context: CompletionContext ) => variableCompletion( context, variables() ) ?? cssCompletionSource( context );
+export function completion( variables: () => Variable[], blockSelectors: () => BlockSelector[] ) {
+	return ( context: CompletionContext ) => variableCompletion( context, variables() ) ??
+		blockSelectorCompletion( context, blockSelectors ) ?? cssCompletionSource( context );
 }
 
 export function swatch( option: Completion, variables: Variable[] ) {

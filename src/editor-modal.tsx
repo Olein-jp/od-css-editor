@@ -1,5 +1,8 @@
 import { Button, DropdownMenu, Modal, Notice } from '@wordpress/components';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { store as blockEditor } from '@wordpress/block-editor';
+import { getBlockDefaultClassName } from '@wordpress/blocks';
+import { store as blocks } from '@wordpress/blocks';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { close as closeIcon } from '@wordpress/icons';
@@ -7,6 +10,7 @@ import { store as preferencesStore } from '@wordpress/preferences';
 import { redo, undo } from '@codemirror/commands';
 import { openLintPanel } from '@codemirror/lint';
 import { openSearchPanel } from '@codemirror/search';
+import { blockSelectorsForCanvas } from './block-selectors';
 import { createEditor, defaults, type Preferences } from './code-editor';
 import { useCSSPreview } from './css-preview';
 import { type useGlobalStylesAdapter } from './global-styles';
@@ -48,6 +52,7 @@ function usePreferences() {
 type Props = { title: string; original: string; apply: ReturnType< typeof useGlobalStylesAdapter >[ 'apply' ]; close: () => void };
 
 export default function EditorModal( { title, original, apply, close }: Props ) {
+	const registry = useRegistry();
 	const [ draft, setDraft ] = useState( original );
 	const [ settings, showSettings ] = useState( false );
 	const [ confirm, setConfirm ] = useState( false );
@@ -81,6 +86,14 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 			parent: host.current,
 			initial: original,
 			variables: () => currentPresets.current,
+			blockSelectors: () => {
+				if ( ! window.odCSSEditorSettings.isSiteEditor ) {
+					return [];
+				}
+				const canvas = registry.select( blockEditor );
+				const names = canvas.getBlockNamesByClientId( canvas.getClientIdsWithDescendants() );
+				return blockSelectorsForCanvas( names, registry.select( blocks ).getBlockTypes(), getBlockDefaultClassName );
+			},
 			onChange: setDraft,
 			onDiagnostics: ( error, warning ) => setCounts( ( previous ) =>
 				previous.error === error && previous.warning === warning ? previous : { error, warning } ),
@@ -91,7 +104,7 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 			instance.view.destroy();
 			editor.current = null;
 		};
-	}, [ original ] );
+	}, [ original, registry ] );
 
 	const { size, indent, wrapping, theme, completion } = preferences;
 	useEffect( () => {

@@ -11,6 +11,7 @@ import { __ } from '@wordpress/i18n';
 import { completion, swatch } from './completion';
 import { diagnose } from './diagnostics';
 import { type Variable } from './preset-variables';
+import { type BlockSelector } from './block-selectors';
 
 export type Preferences = { size: number; indent: '2' | '4' | 'tab'; wrapping: boolean; theme: 'light' | 'dark' | 'system'; completion: boolean };
 export const defaults: Preferences = { size: 14, indent: '2', wrapping: true, theme: 'system', completion: true };
@@ -19,6 +20,7 @@ type Options = {
 	parent: HTMLElement;
 	initial: string;
 	variables: () => Variable[];
+	blockSelectors: () => BlockSelector[];
 	onChange: ( css: string ) => void;
 	onDiagnostics: ( error: number, warning: number ) => void;
 };
@@ -106,7 +108,7 @@ export function createEditor( options: Options ) {
 				Prec.highest( autocompletion( {
 					activateOnTyping: preferences.completion,
 					defaultKeymap: preferences.completion,
-					override: preferences.completion ? [ completion( options.variables ) ] : [ () => null ],
+					override: preferences.completion ? [ completion( options.variables, options.blockSelectors ) ] : [ () => null ],
 					addToOptions: [ { position: 20, render: ( item ) => swatch( item, options.variables() ) } ],
 				} ) ),
 			] ),

@@ -368,6 +368,43 @@ test( 'コア・テーマ・未保存ユーザーのプリセットとローカ�
 	await expect( dialog( page ).getByRole( 'option', { name: /--od-local/ } ) ).toBeVisible();
 } );
 
+test( 'キャンバス内のブロックを補完し、既存のクラストークンを置換する', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	await page.evaluate( () => {
+		const wp = ( window as any ).wp;
+		wp.blocks.registerBlockType( 'od-css-e2e/absent', {
+			apiVersion: 3,
+			title: 'Absent',
+			category: 'design',
+			selectors: { root: '.wp-block-group-absent' },
+			edit: () => null,
+			save: () => null,
+		} );
+		wp.data.dispatch( 'core/block-editor' ).insertBlocks( [ wp.blocks.createBlock( 'core/group' ), wp.blocks.createBlock( 'core/group' ) ] );
+	} );
+	await open( page );
+	const options = dialog( page ).getByRole( 'option' );
+	const group = options.filter( { hasText: /^\.wp-block-group\s*Group$/ } );
+	const text = '.wp-block-gr-existing:hover {}';
+	await editor( page ).fill( text );
+	await editor( page ).press( 'Home' );
+	for ( const _ of '.wp-block-gr' ) {
+		await editor( page ).press( 'ArrowRight' );
+	}
+	await editor( page ).press( 'Control+Space' );
+	await expect( group ).toHaveCount( 1 );
+	await expect( options.filter( { hasText: '.wp-block-group-absent' } ) ).toHaveCount( 0 );
+	await group.click();
+	await expect( editor( page ) ).toHaveText( '.wp-block-group:hover {}' );
+	await editor( page ).fill( 'a { color: .wp-block-gr; }' );
+	await editor( page ).press( 'ArrowLeft' );
+	await editor( page ).press( 'ArrowLeft' );
+	await editor( page ).press( 'ArrowLeft' );
+	await editor( page ).press( 'Control+Space' );
+	await expect( group ).toHaveCount( 0 );
+} );
+
 test( '100・1,000・5,000 行で入力、検索、補完、構文診断を使える', async ( { page } ) => {
 	await login( page );
 	await enter( page );
