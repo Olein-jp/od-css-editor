@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OD CSS Editor 0.5.0\n"
+"Project-Id-Version: OD CSS Editor 0.6.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Olein-jp/od-css-editor/issues\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -18,7 +18,7 @@ msgstr ""
 msgid "A CodeMirror editor for site-wide Additional CSS in WordPress block editors."
 msgstr ""
 
-#: src/editor-modal.tsx:102
+#: od-css-editor.php src/editor-modal.tsx
 msgid "Additional CSS changed elsewhere. Copy your draft if needed, then reopen the editor to work from the current CSS."
 msgstr ""
 
@@ -162,7 +162,7 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: src/index.tsx:26
+#: src/index.tsx src/classic-css.tsx
 msgid "Loading CSS editor…"
 msgstr ""
 
@@ -352,4 +352,32 @@ msgstr ""
 
 #: src/snippets.tsx:96
 msgid "Try again"
+msgstr ""
+
+#: src/classic-css.tsx
+msgid "Additional CSS could not be loaded. Close and reopen the editor to try again."
+msgstr ""
+
+#: od-css-editor.php src/classic-css.tsx
+msgid "Additional CSS could not be published. Try again."
+msgstr ""
+
+#: od-css-editor.php
+msgid "Enter valid CSS text before publishing."
+msgstr ""
+
+#: src/editor-modal.tsx
+msgid "Publish CSS"
+msgstr ""
+
+#: src/editor-modal.tsx
+msgid "Publishing applies this CSS to the entire site."
+msgstr ""
+
+#: src/editor-modal.tsx
+msgid "Publishing…"
+msgstr ""
+
+#: od-css-editor.php
+msgid "The active theme changed. Reopen the editor after reloading the page."
 msgstr ""

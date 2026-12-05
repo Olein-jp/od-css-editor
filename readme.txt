@@ -4,7 +4,7 @@ Tags: css, site editor, global styles
 Requires at least: 7.1.5
 Tested up to: 7.1.5
 Requires PHP: 8.2
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,15 +16,18 @@ OD CSS Editor provides an editing workspace with center, fullscreen, half-screen
 
 Open the Site Editor in edit mode, select the OD CSS Editor toolbar icon, and choose Open CSS Editor. You can also search for OD CSS Editor in the Command Palette to open it directly. If you unpin the icon, use Options → Panels in the Site Editor. Choose a half-screen or corner layout to see your CSS changes live in the Site Editor canvas. Apply the draft and use the Site Editor's Save action to publish it.
 
-In the post or page block editor, search for “OD CSS Editor — Site-wide Additional CSS” in the Command Palette. The editor previews the change and lists it under Global Styles in the WordPress save confirmation.
+In the post or page block editor, search for “OD CSS Editor — Site-wide Additional CSS” in the Command Palette. With a block theme, changes are listed under Global Styles in the WordPress save confirmation. With a classic theme, choose Publish CSS in the editor to update the active theme's Additional CSS, shared with the Customizer.
 
 Use Insert snippet to add a media query or a saved snippet at the cursor. Choose Manage snippets to save reusable CSS for your account on the current site.
 
 == Installation ==
 
-Install the ZIP from GitHub Releases and activate the plugin. Use a block theme and an account with permission to edit Additional CSS.
+Install the ZIP from GitHub Releases and activate the plugin. Use an account with permission to edit Additional CSS. Classic themes are supported in the post and page block editors.
 
 == Changelog ==
+
+= 0.6.0 =
+* Open and publish site-wide Additional CSS from the Command Palette in the post and page block editors with a classic theme.
 
 = 0.5.0 =
 * Insert built-in media queries or personal CSS snippets at the cursor.

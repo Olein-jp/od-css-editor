@@ -11,6 +11,8 @@
   "core": "https://wordpress.org/wordpress-7.1.5.zip",
   "phpVersion": "8.2",
   "themes": [
-    "./tests/fixtures/od-css-editor-fixture"
+    "./tests/fixtures/od-css-editor-fixture",
+    "./tests/fixtures/od-css-editor-classic",
+    "./tests/fixtures/od-css-editor-classic-child"
   ]
 }

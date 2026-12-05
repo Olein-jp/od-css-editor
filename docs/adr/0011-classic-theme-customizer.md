@@ -24,3 +24,13 @@
 実装時は、クラシックテーマと子テーマを使い、標準欄から未公開の値を引き継ぎ、拡張側で適用して標準欄とプレビューへ反映されることを確認する。公開前後の `custom_css` と別テーマの値、未保存の他設定、ブロックテーマの `wp_global_styles` を比較する。編集権限不足、標準欄との競合、テーマ・changeset の切り替え、破棄も検証する。
 
 [Issue #49](https://github.com/Olein-jp/od-css-editor/issues/49)
+
+## 投稿・固定ページのブロックエディターから直接起動
+
+WordPress 7.1.5 では投稿・固定ページのブロックエディターで公開コマンド API を利用できる。クラシックテーマにも既存コマンドを登録し、同じモーダルを開く。開いた時点の有効なテーマの `stylesheet`、保存済みの CSS、内容のハッシュを REST で取得する。フロントエンド用のフィルターやカスタマイザーの未公開 changeset は読み込みの対象外とする。
+
+モーダルの「CSS を公開」で、サーバーが `edit_theme_options` と `edit_css` を確認する。有効なテーマと保存済みの値を照合してから `WP_Customize_Custom_CSS_Setting::validate()` と `wp_update_custom_css_post()` を使用する。テーマの変更や先行更新は競合として返し、モーダルに草稿を保持する。子テーマは自身の `stylesheet` に保存する。公開操作は CSS に限り、編集中の投稿から独立させる。
+
+照合時点で保存済みの変更を検出する。照合とコア API の書き込みは別処理のため、複数の公開リクエストが完全に重なった場合は後から保存された値が残ることがある。
+
+[Issue #54](https://github.com/Olein-jp/od-css-editor/issues/54) · [WordPress のコマンド API](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-commands/) · [コアの CSS 検証](https://developer.wordpress.org/reference/classes/wp_customize_custom_css_setting/validate/)

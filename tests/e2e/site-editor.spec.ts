@@ -319,6 +319,170 @@ test( '投稿の編集権限だけを持つユーザーに追加 CSS コマン�
 	await expect( page.locator( 'script[src*="od-css-editor"]' ) ).toHaveCount( 0 );
 } );
 
+test.describe( 'クラシックテーマの追加 CSS', () => {
+	const parent = 'od-css-editor-classic';
+	const child = 'od-css-editor-classic-child';
+	const classicLabel = 'OD CSS Editor — Site-wide Additional CSS';
+	const path = '/od-css-editor/v1/classic-css';
+	const modal = ( page: Page ) => page.getByRole( 'dialog', { name: classicLabel } );
+	const field = ( page: Page ) => modal( page ).getByRole( 'textbox', { name: 'Additional CSS code' } );
+	const publish = ( page: Page ) => modal( page ).getByRole( 'button', { name: 'Publish CSS', exact: true } );
+	let previous: string | null;
+
+	async function activate( page: Page, slug: string ) {
+		await page.goto( '/wp-admin/themes.php' );
+		const theme = page.locator( `.theme[data-slug="${ slug }"]` );
+		if ( ! await theme.evaluate( ( entry ) => entry.classList.contains( 'active' ) ) ) {
+			const link = await theme.locator( 'a.activate' ).getAttribute( 'href' );
+			if ( ! link ) {
+				throw new Error( `テスト用テーマを有効化できません。${ slug }` );
+			}
+			await page.goto( link );
+		}
+		await expect( theme ).toHaveClass( /\bactive\b/ );
+	}
+
+	async function openClassic( page: Page ) {
+		const palette = await searchPalette( page );
+		await palette.getByRole( 'option', { name: classicLabel } ).click();
+		await expect( field( page ) ).toBeFocused();
+	}
+
+	async function classicEditorText( page: Page ) {
+		return ( await field( page ).locator( '.cm-line' ).allTextContents() ).join( '\n' );
+	}
+
+	async function replaceClassicCSS( page: Page, css: string ) {
+		await field( page ).press( 'ControlOrMeta+a' );
+		await field( page ).press( 'Backspace' );
+		await expect.poll( () => classicEditorText( page ) ).toBe( '' );
+		await page.keyboard.insertText( css );
+		await expect.poll( () => classicEditorText( page ) ).toBe( css );
+	}
+
+	async function readSaved( page: Page ) {
+		return page.evaluate( ( route ) => ( window as any ).wp.apiFetch( { path: route } ), path ) as Promise< { css: string; stylesheet: string } >;
+	}
+
+	test.beforeEach( async ( { page } ) => {
+		test.skip( ! process.env.OD_CSS_EDITOR_CLASSIC, '専用サイトにクラシックテーマのフィクスチャを用意して実行する。' );
+		previous = null;
+		await login( page );
+		await page.goto( '/wp-admin/themes.php' );
+		previous = await page.locator( '.theme.active' ).getAttribute( 'data-slug' );
+		await activate( page, parent );
+	} );
+
+	test.afterEach( async ( { page } ) => {
+		if ( previous ) {
+			await activate( page, previous );
+		}
+	} );
+
+	test( '投稿・固定ページから起動して公開し、カスタマイザーと親子テーマの保存値を確認する', async ( { page, context } ) => {
+		await openPublishedDocument( page, 'post' );
+		const initial = await readSaved( page );
+		const url = page.url();
+		const value = `classic-${ Date.now() }`;
+		const css = `body { --od-css-editor-classic: ${ value }; }\n/* 日本語 */`;
+		const unsavedTitle = 'CSS の公開とは独立した投稿の草稿';
+		const savedTitle = await page.evaluate( async ( title ) => {
+			const wp = ( window as any ).wp;
+			const saved = wp.data.select( 'core/editor' ).getCurrentPost().title;
+			await wp.data.dispatch( 'core/editor' ).editPost( { title } );
+			return saved;
+		}, unsavedTitle );
+		await openClassic( page );
+		await expect.poll( () => classicEditorText( page ) ).toBe( initial.css );
+		await replaceClassicCSS( page, css );
+		await field( page ).press( 'ControlOrMeta+s' );
+		await expect( field( page ) ).toBeVisible();
+		expect( ( await readSaved( page ) ).css ).toBe( initial.css );
+		await publish( page ).click();
+		await expect( modal( page ) ).toHaveCount( 0 );
+		await expect( page ).toHaveURL( url );
+		expect( await page.evaluate( () => {
+			const editor = ( window as any ).wp.data.select( 'core/editor' );
+			return { saved: editor.getCurrentPost().title, edited: editor.getEditedPostAttribute( 'title' ) };
+		} ) ).toEqual( { saved: savedTitle, edited: unsavedTitle } );
+
+		const other = await context.newPage();
+		await other.goto( '/' );
+		await expect( other.locator( 'body' ) ).toHaveCSS( '--od-css-editor-classic', value );
+		await other.goto( '/wp-admin/customize.php?autofocus%5Bsection%5D=custom_css' );
+		await expect.poll( () => other.evaluate( ( slug ) => ( window as any ).wp?.customize?.( `custom_css[${ slug }]` )?.get(), parent ) ).toBe( css );
+		await other.close();
+
+		await activate( page, child );
+		await openPublishedDocument( page, 'page' );
+		expect( ( await readSaved( page ) ).stylesheet ).toBe( child );
+		await openClassic( page );
+		await expect.poll( () => classicEditorText( page ) ).not.toBe( css );
+		const childCSS = `body { --od-css-editor-classic: child-${ value }; }`;
+		await replaceClassicCSS( page, childCSS );
+		await publish( page ).click();
+		await expect( modal( page ) ).toHaveCount( 0 );
+		expect( ( await readSaved( page ) ).css ).toBe( childCSS );
+		await activate( page, parent );
+		await openPublishedDocument( page, 'post' );
+		expect( ( await readSaved( page ) ).css ).toBe( css );
+	} );
+
+	test( '破棄と別画面の先行更新・テーマ変更で保存済み CSS を保護する', async ( { page, context } ) => {
+		await openPublishedDocument( page, 'post' );
+		const initial = await readSaved( page );
+		await openClassic( page );
+		const draft = `body { --od-css-editor-classic: draft-${ Date.now() }; }`;
+		await replaceClassicCSS( page, draft );
+		await modal( page ).getByRole( 'button', { name: 'Cancel', exact: true } ).click();
+		await modal( page ).getByRole( 'button', { name: 'Discard changes' } ).click();
+		expect( await readSaved( page ) ).toEqual( initial );
+
+		await openClassic( page );
+		await replaceClassicCSS( page, draft );
+		const other = await context.newPage();
+		await openPublishedDocument( other, 'page' );
+		await openClassic( other );
+		const published = `body { --od-css-editor-classic: newer-${ Date.now() }; }`;
+		await replaceClassicCSS( other, published );
+		await publish( other ).click();
+		await expect( modal( other ) ).toHaveCount( 0 );
+		await publish( page ).click();
+		await expect( modal( page ).getByText( /Additional CSS changed elsewhere/ ) ).toBeVisible();
+		await expect( field( page ) ).toHaveText( draft );
+		expect( ( await readSaved( page ) ).css ).toBe( published );
+
+		await activate( other, child );
+		await publish( page ).click();
+		await expect( modal( page ).getByText( /The active theme changed/ ) ).toBeVisible();
+		await expect( field( page ) ).toHaveText( draft );
+		await other.close();
+	} );
+
+	test( '編集者にはコマンドを表示せず REST での公開も拒否する', async ( { browser, baseURL } ) => {
+		test.skip( ! process.env.OD_CSS_EDITOR_EDITOR, '専用サイトに E2E 用の編集者を作成して実行する。' );
+		const context = await browser.newContext( { baseURL } );
+		try {
+			const editorPage = await context.newPage();
+			await login( editorPage, 'od-css-editor-post-editor', 'css-editor-test' );
+			await openPublishedDocument( editorPage, 'post' );
+			const palette = await searchPalette( editorPage );
+			await expect( palette.getByRole( 'option', { name: classicLabel } ) ).toHaveCount( 0 );
+			const status = await editorPage.evaluate( async ( route ) => {
+				try {
+					await ( window as any ).wp.apiFetch( { path: route, method: 'POST', data: { css: '', stylesheet: 'od-css-editor-classic', version: '0'.repeat( 64 ) } } );
+					return 200;
+				} catch ( error ) {
+					return ( error as { data?: { status?: number } } ).data?.status;
+				}
+			}, path );
+			expect( status ).toBe( 403 );
+		} finally {
+			await context.close();
+		}
+	} );
+} );
+
 test( 'コア・テーマ・未保存ユーザーのプリセットとローカル変数を補完する', async ( { page } ) => {
 	await login( page );
 	await enter( page );

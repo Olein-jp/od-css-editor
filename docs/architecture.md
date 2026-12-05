@@ -1,9 +1,10 @@
 # OD CSS Editor の構成
 
-PHP がブロックテーマ、サイトエディター、権限を確認し、公開 PluginSidebar を登録するためのアセットを読み込む。サイドバーからモーダルを開くと、CodeMirror のバンドルを遅延ロードする。
+PHP がテーマ、画面、権限を確認してアセットを読み込む。サイトエディターでは公開 PluginSidebar を登録し、投稿・固定ページではコマンドパレットで起動する。モーダルを開くと、CodeMirror のバンドルを遅延ロードする。
 
 - `src/global-styles.ts` が編集対象と REST の権限リンクを確認する。適用時に対象 ID と現在の CSS を再取得し、CSS 以外の編集を保持する。
-- `src/editor-modal.tsx` が草稿、破棄確認、適用、設定を扱う。CSS の永続化は WordPress の保存ボタンが行う。
+- `src/editor-modal.tsx` が草稿、破棄確認、適用、公開、設定を扱う。ブロックテーマでは WordPress の標準保存を使う。
+- `src/classic-css.tsx` がクラシックテーマの公開済み CSS を取得し、モーダルの公開操作を WordPress 標準の追加 CSS の保存に接続する。
 - `src/code-editor.ts` が CodeMirror の拡張を組み立てる。診断と CSS 変数補完は構文ツリーを使う。
 - `src/presets.ts` がプレビュー用スタイルを購読し、プリセットの追加や変更を候補に反映する。
 
