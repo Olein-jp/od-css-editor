@@ -503,6 +503,70 @@ test( 'ピン留め解除を尊重し、オプションメニューから開け�
 	await expect( launcher( page ) ).toBeVisible();
 } );
 
+test( '過去のリビジョンから CSS だけを戻し、現在のグローバルスタイルを保持する', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	const previousCSS = 'body { --od-css-history: previous; }';
+	const currentCSS = 'body { --od-css-history: current; }';
+	const saved = await page.evaluate( () => {
+		const wp = ( window as any ).wp;
+		const id = wp.data.select( 'core' ).__experimentalGetCurrentGlobalStylesId();
+		return wp.apiFetch( { path: '/wp/v2/global-styles/' + id + '?context=edit', cache: 'no-store' } );
+	} );
+	const path = '/wp/v2/global-styles/' + saved.id;
+	try {
+		const revisionCSS = await page.evaluate( async ( { path, saved, previousCSS, currentCSS } ) => {
+			const { apiFetch } = ( window as any ).wp;
+			await apiFetch( { path, method: 'POST', data: { styles: { ...saved.styles, css: previousCSS, color: { text: '#8a2d2d' } } } } );
+			await apiFetch( { path, method: 'POST', data: { styles: { ...saved.styles, css: currentCSS, color: { text: '#315a72' } } } } );
+			const list = await apiFetch( { path: path + '/revisions?per_page=10', cache: 'no-store' } );
+			const match = list.find( ( revision: any ) => revision.styles?.css === previousCSS );
+			const revision = await apiFetch( { path: path + '/revisions/' + match.id, cache: 'no-store' } );
+			return { css: revision.styles.css, color: revision.styles.color.text };
+		}, { path, saved, previousCSS, currentCSS } );
+		expect( revisionCSS ).toEqual( { css: previousCSS, color: '#8a2d2d' } );
+
+		await enter( page );
+		await open( page );
+		await expect( editor( page ) ).toHaveText( currentCSS );
+		const before = await page.evaluate( async ( id ) => {
+			const wp = ( window as any ).wp;
+			const core = wp.data.select( 'core' );
+			const edited = core.getEditedEntityRecord( 'root', 'globalStyles', id );
+			const styles = { ...edited.styles, color: { ...edited.styles.color, text: '#274f6c' } };
+			const settings = { ...edited.settings, custom: { ...edited.settings.custom, odCssHistory: 'kept' } };
+			await wp.data.dispatch( 'core' ).editEntityRecord( 'root', 'globalStyles', id, { styles, settings } );
+			return { styles, settings };
+		}, saved.id );
+		const writes: string[] = [];
+		page.on( 'request', ( request ) => {
+			if ( /global-styles/.test( request.url() ) && request.method() === 'POST' ) {
+				writes.push( request.url() );
+			}
+		} );
+		await editor( page ).fill( revisionCSS.css );
+		await dialog( page ).getByRole( 'button', { name: 'Apply', exact: true } ).click();
+		await expect( dialog( page ) ).toHaveCount( 0 );
+		expect( await editedStyles( page ) ).toEqual( { ...before.styles, css: previousCSS } );
+		expect( writes ).toHaveLength( 0 );
+		await expect( page.frameLocator( 'iframe[name="editor-canvas"]' ).locator( 'body' ) ).toHaveCSS( '--od-css-history', 'previous' );
+		await page.getByRole( 'button', { name: 'Save', exact: true } ).first().click();
+		const confirmation = page.getByRole( 'button', { name: /Save changes|^Save$/ } ).last();
+		if ( await confirmation.isVisible() && await confirmation.isEnabled() ) {
+			await confirmation.click();
+		}
+		await expect.poll( () => page.evaluate( async ( path ) => {
+			const { styles, settings } = await ( window as any ).wp.apiFetch( { path: path + '?context=edit', cache: 'no-store' } );
+			return { styles, settings };
+		}, path ) ).toEqual( { styles: { ...before.styles, css: previousCSS }, settings: before.settings } );
+		expect( writes ).toHaveLength( 1 );
+	} finally {
+		await page.evaluate( async ( { path, saved } ) => {
+			await ( window as any ).wp.apiFetch( { path, method: 'POST', data: { styles: saved.styles, settings: saved.settings } } );
+		}, { path, saved } );
+	}
+} );
+
 test( '追加 CSS を編集できないアカウントにはアセットも起動ボタンも表示されない', async ( { page } ) => {
 	test.skip( ! process.env.OD_CSS_EDITOR_SUBSCRIBER, '専用サイトに E2E 用の購読者を作成して実行する。' );
 	await login( page, 'od-css-editor-subscriber', 'css-editor-test' );
