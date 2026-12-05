@@ -10,6 +10,14 @@
 
 [WordPress の利用者メタ登録](https://developer.wordpress.org/reference/functions/wp_register_persisted_preferences_meta/) · [エディター設定の ADR](0006-preferences-storage.md)
 
+## 挿入と管理の操作
+
+ツールバーの「スニペットを挿入」メニューに、最小幅・最大幅のメディアクエリ、個人スニペット、「スニペットを管理…」を並べる。挿入位置は CodeMirror の主選択範囲のカーソル側とし、選択中の文字列も保持する。組み込みテンプレートは最初に幅を選択し、`Tab` で現在の字下げ設定を使ったブロック内の入力位置に移る。個人スニペットは CSS テキストとして挿入する。どちらも 1 回の Undo で挿入前の草稿に戻せる。
+
+個人ライブラリではサイト別のメタキーを使い、利用者メタの 1 行に 1 件を保存する。REST API では WordPress の認証と追加 CSS の編集権限を使い、対象行の利用者とサイトを確認してから更新・削除する。ライブラリの保存先はグローバルスタイルと独立させる。
+
+[WordPress REST API の認証](https://developer.wordpress.org/rest-api/using-the-rest-api/authentication/) · [CodeMirror のスニペット](https://codemirror.net/docs/ref/#autocomplete.snippet) · [Issue #53](https://github.com/Olein-jp/od-css-editor/issues/53)
+
 ## CSS ファイルの読み込みと書き出し
 
 1. `.css` ファイルを1件選ぶ。ファイル名・バイト数を表示し、読み込みサイズを先に確認する。初期案は上限 1 MiB。ブラウザー上で UTF-8 として厳密に復号し、不正なバイト列は理由を表示して読み込みを中断する。先頭の UTF-8 BOM は受け付け、改行は既存エディターと同じ LF に揃える。

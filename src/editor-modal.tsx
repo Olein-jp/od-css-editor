@@ -5,16 +5,17 @@ import { store as blocks } from '@wordpress/blocks';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { close as closeIcon } from '@wordpress/icons';
+import { chevronDown, close as closeIcon } from '@wordpress/icons';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { redo, undo } from '@codemirror/commands';
 import { openLintPanel } from '@codemirror/lint';
 import { openSearchPanel } from '@codemirror/search';
 import { blockSelectorsForCanvas } from './block-selectors';
-import { createEditor, defaults, type Preferences } from './code-editor';
+import { createEditor, defaults, insertMediaQuery, insertSnippet, type Preferences } from './code-editor';
 import { useCSSPreview } from './css-preview';
 import { type useGlobalStylesAdapter } from './global-styles';
 import { usePresets } from './presets';
+import { SnippetManager, useSnippets } from './snippets';
 
 const scope = 'od-css-editor';
 
@@ -55,6 +56,9 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 	const registry = useRegistry();
 	const [ draft, setDraft ] = useState( original );
 	const [ settings, showSettings ] = useState( false );
+	const [ managingSnippets, setManagingSnippets ] = useState( false );
+	const [ snippetMenuOpen, setSnippetMenuOpen ] = useState( false );
+	const snippets = useSnippets();
 	const [ confirm, setConfirm ] = useState( false );
 	const [ problem, setProblem ] = useState( '' );
 	const [ counts, setCounts ] = useState( { error: 0, warning: 0 } );
@@ -149,7 +153,7 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 		}
 	}
 
-	function run( command: ( view: NonNullable< typeof editor.current >[ 'view' ] ) => boolean, focus = true ) {
+	function run( command: ( view: NonNullable< typeof editor.current >[ 'view' ] ) => void, focus = true ) {
 		const view = editor.current?.view;
 		if ( view ) {
 			command( view );
@@ -166,14 +170,14 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 			onRequestClose={ requestClose } shouldCloseOnClickOutside={ false } shouldCloseOnEsc={ false }
 			isDismissible={ false } headerActions={ <Button size="compact" icon={ closeIcon } label={ __( 'Close', 'od-css-editor' ) } onClick={ requestClose } /> }
 			onKeyDown={ ( event ) => {
-				if ( event.key === 'Escape' && ! event.defaultPrevented && ! event.nativeEvent.isComposing ) {
+				if ( ! managingSnippets && ! snippetMenuOpen && event.key === 'Escape' && ! event.defaultPrevented && ! event.nativeEvent.isComposing ) {
 					event.preventDefault();
 					event.stopPropagation();
 					requestClose();
 				}
 			} }>
 			<div className="od-css-editor-frame" onKeyDownCapture={ ( event ) => {
-				if ( ( event.ctrlKey || event.metaKey ) && event.key.toLowerCase() === 's' ) {
+				if ( ! managingSnippets && ( event.ctrlKey || event.metaKey ) && event.key.toLowerCase() === 's' ) {
 					event.preventDefault();
 					event.stopPropagation();
 					applyDraft();
@@ -183,6 +187,30 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 					<Button variant="secondary" onClick={ () => run( undo ) }>{ __( 'Undo', 'od-css-editor' ) }</Button>
 					<Button variant="secondary" onClick={ () => run( redo ) }>{ __( 'Redo', 'od-css-editor' ) }</Button>
 					<Button variant="secondary" onClick={ () => run( openSearchPanel, false ) }>{ __( 'Search and replace', 'od-css-editor' ) }</Button>
+					<DropdownMenu label={ __( 'Insert snippet', 'od-css-editor' ) } text={ __( 'Insert snippet', 'od-css-editor' ) }
+						icon={ chevronDown } onToggle={ setSnippetMenuOpen }
+						toggleProps={ {
+							variant: 'secondary', showTooltip: false,
+							onKeyDown: ( event ) => {
+								if ( snippetMenuOpen && event.key === 'Escape' && ! event.nativeEvent.isComposing ) {
+									event.preventDefault();
+									event.stopPropagation();
+									event.currentTarget.click();
+								}
+							},
+						} }
+						popoverProps={ { inline: true, animate: false } }
+						controls={ [
+							[
+								{ title: __( 'Media query (min-width)', 'od-css-editor' ), onClick: () => run( ( view ) => insertMediaQuery( view, 'min' ) ) },
+								{ title: __( 'Media query (max-width)', 'od-css-editor' ), onClick: () => run( ( view ) => insertMediaQuery( view, 'max' ) ) },
+							],
+							( snippets.items ?? [] ).map( ( entry ) => ( {
+								title: entry.name,
+								onClick: () => run( ( view ) => insertSnippet( view, entry.css ) ),
+							} ) ),
+							[ { title: __( 'Manage snippets…', 'od-css-editor' ), onClick: () => setManagingSnippets( true ) } ],
+						].filter( ( group ) => group.length ) } />
 					<Button variant="tertiary" aria-pressed={ wrapping } onClick={ () => setPreferences( { wrapping: ! wrapping } ) }>{ __( 'Wrap lines', 'od-css-editor' ) }</Button>
 					<Button variant="tertiary" aria-expanded={ settings } onClick={ () => showSettings( ! settings ) }>{ __( 'Preferences', 'od-css-editor' ) }</Button>
 					<DropdownMenu label={ __( 'Layout', 'od-css-editor' ) } text={ __( 'Layout', 'od-css-editor' ) }
@@ -243,6 +271,7 @@ export default function EditorModal( { title, original, apply, close }: Props ) 
 					<Button variant="tertiary" onClick={ requestClose }>{ __( 'Cancel', 'od-css-editor' ) }</Button>
 					<Button variant="primary" disabled={ ! dirty } onClick={ applyDraft }>{ __( 'Apply', 'od-css-editor' ) }</Button>
 				</div> }
+				{ managingSnippets && <SnippetManager library={ snippets } close={ () => setManagingSnippets( false ) } /> }
 			</div>
 		</Modal>
 	);

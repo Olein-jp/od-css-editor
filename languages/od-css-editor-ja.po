@@ -293,3 +293,67 @@ msgstr "$ 行目の一致を置換しました"
 #: src/code-editor.ts:43
 msgid "to"
 msgstr "から"
+
+#: src/snippets.tsx:95
+msgid "Could not load your snippets."
+msgstr "スニペットを読み込めませんでした。"
+
+#: src/snippets.tsx:139
+msgid "Delete snippet"
+msgstr "スニペットを削除"
+
+#: od-css-editor.php:188
+msgid "Enter a name and valid CSS text for the snippet."
+msgstr "スニペットの名前と有効な CSS テキストを入力してください。"
+
+#: src/editor-modal.tsx:190
+msgid "Insert snippet"
+msgstr "スニペットを挿入"
+
+#: src/snippets.tsx:91
+msgid "Manage snippets"
+msgstr "スニペットを管理"
+
+#: src/editor-modal.tsx:212
+msgid "Manage snippets…"
+msgstr "スニペットを管理…"
+
+#: src/editor-modal.tsx:206
+msgid "Media query (max-width)"
+msgstr "メディアクエリ（最大幅）"
+
+#: src/editor-modal.tsx:205
+msgid "Media query (min-width)"
+msgstr "メディアクエリ（最小幅）"
+
+#: src/snippets.tsx:109
+msgid "New snippet"
+msgstr "新しいスニペット"
+
+#: src/snippets.tsx:141
+msgid "Save snippet"
+msgstr "スニペットを保存"
+
+#: src/snippets.tsx:106
+msgid "Snippet"
+msgstr "スニペット"
+
+#: src/snippets.tsx:125
+msgid "Snippet CSS"
+msgstr "スニペットの CSS"
+
+#: src/snippets.tsx:118
+msgid "Snippet name"
+msgstr "スニペット名"
+
+#: od-css-editor.php:174
+msgid "Snippet not found."
+msgstr "スニペットが見つかりません。"
+
+#: od-css-editor.php:200 src/snippets.tsx:132
+msgid "The snippet could not be saved or deleted."
+msgstr "スニペットを保存または削除できませんでした。"
+
+#: src/snippets.tsx:96
+msgid "Try again"
+msgstr "再試行"

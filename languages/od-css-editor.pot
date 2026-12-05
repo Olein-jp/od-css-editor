@@ -289,3 +289,67 @@ msgstr ""
 #: src/code-editor.ts:43
 msgid "to"
 msgstr ""
+
+#: src/snippets.tsx:95
+msgid "Could not load your snippets."
+msgstr ""
+
+#: src/snippets.tsx:139
+msgid "Delete snippet"
+msgstr ""
+
+#: od-css-editor.php:188
+msgid "Enter a name and valid CSS text for the snippet."
+msgstr ""
+
+#: src/editor-modal.tsx:190
+msgid "Insert snippet"
+msgstr ""
+
+#: src/snippets.tsx:91
+msgid "Manage snippets"
+msgstr ""
+
+#: src/editor-modal.tsx:212
+msgid "Manage snippets…"
+msgstr ""
+
+#: src/editor-modal.tsx:206
+msgid "Media query (max-width)"
+msgstr ""
+
+#: src/editor-modal.tsx:205
+msgid "Media query (min-width)"
+msgstr ""
+
+#: src/snippets.tsx:109
+msgid "New snippet"
+msgstr ""
+
+#: src/snippets.tsx:141
+msgid "Save snippet"
+msgstr ""
+
+#: src/snippets.tsx:106
+msgid "Snippet"
+msgstr ""
+
+#: src/snippets.tsx:125
+msgid "Snippet CSS"
+msgstr ""
+
+#: src/snippets.tsx:118
+msgid "Snippet name"
+msgstr ""
+
+#: od-css-editor.php:174
+msgid "Snippet not found."
+msgstr ""
+
+#: od-css-editor.php:200 src/snippets.tsx:132
+msgid "The snippet could not be saved or deleted."
+msgstr ""
+
+#: src/snippets.tsx:96
+msgid "Try again"
+msgstr ""

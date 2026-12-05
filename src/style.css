@@ -163,3 +163,8 @@
 .od-css-editor-footer {
 	justify-content: flex-end;
 }
+
+.od-css-editor-snippet-form {
+	display: grid;
+	gap: 12px;
+}

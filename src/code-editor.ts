@@ -1,5 +1,5 @@
-import { autocompletion } from '@codemirror/autocomplete';
-import { indentLess, indentMore, insertTab } from '@codemirror/commands';
+import { autocompletion, clearSnippet, nextSnippetField, snippet } from '@codemirror/autocomplete';
+import { indentLess, indentMore, insertTab, isolateHistory } from '@codemirror/commands';
 import { css } from '@codemirror/lang-css';
 import { indentUnit } from '@codemirror/language';
 import { forEachDiagnostic, linter, lintKeymap } from '@codemirror/lint';
@@ -31,9 +31,45 @@ const messages = () => ( {
 	legacy: __( 'CSS expressions are obsolete.', 'od-css-editor' ),
 } );
 
+const mediaQueries = {
+	min: snippet( '@media (min-width: ${1:768px}) {\n\t${0}\n}' ),
+	max: snippet( '@media (max-width: ${1:768px}) {\n\t${0}\n}' ),
+};
+
+export type MediaQuery = keyof typeof mediaQueries;
+
+export function insertMediaQuery( view: EditorView, query: MediaQuery ) {
+	const { state } = view;
+	const anchor = state.selection.main.head;
+	// CodeMirror の展開は選択範囲を置換するため、一時的な状態で挿入位置だけを渡す。
+	mediaQueries[ query ]( {
+		state: state.update( { selection: { anchor } } ).state,
+		dispatch: ( transaction ) => view.dispatch( {
+			changes: transaction.changes,
+			selection: transaction.selection,
+			effects: transaction.effects,
+			scrollIntoView: true,
+			annotations: isolateHistory.of( 'full' ),
+		} ),
+	}, null, anchor, anchor );
+}
+
+export function insertSnippet( view: EditorView, cssText: string ) {
+	clearSnippet( view );
+	const anchor = view.state.selection.main.head;
+	const insert = view.state.toText( cssText );
+	view.dispatch( {
+		changes: { from: anchor, insert },
+		selection: { anchor: anchor + insert.length },
+		scrollIntoView: true,
+		annotations: isolateHistory.of( 'full' ),
+	} );
+}
+
 export function createEditor( options: Options ) {
 	const configuration = new Compartment();
-	const finishTab = ( view: EditorView ) => view.state.selection.main.empty ? insertTab( view ) : indentMore( view );
+	const finishTab = ( view: EditorView ) => nextSnippetField( view ) ||
+		( view.state.selection.main.empty ? insertTab( view ) : indentMore( view ) );
 	const phrases = {
 		Completions: __( 'Completions', 'od-css-editor' ),
 		'Control character': __( 'Control character', 'od-css-editor' ),

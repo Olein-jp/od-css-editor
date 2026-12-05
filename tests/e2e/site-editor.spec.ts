@@ -602,3 +602,139 @@ test( 'WordPress が CSS の保存を拒否した場合は草稿と保存済み�
 	expect( state.saved ).toBe( state.original );
 	expect( state.edited ).toBe( '<' );
 } );
+
+const snippetButton = ( page: Page ) => dialog( page ).getByRole( 'button', { name: 'Insert snippet', exact: true } );
+const snippetMenu = ( page: Page ) => page.getByRole( 'menu', { name: 'Insert snippet', exact: true } );
+
+async function manageSnippets( page: Page ) {
+	await snippetButton( page ).click();
+	await snippetMenu( page ).getByRole( 'menuitem', { name: 'Manage snippets…', exact: true } ).click();
+	const manager = page.getByRole( 'dialog', { name: 'Manage snippets', exact: true } );
+	await expect( manager.getByRole( 'combobox', { name: 'Snippet', exact: true } ) ).toBeVisible();
+	return manager;
+}
+
+test( '組み込みスニペットを挿入し、幅を編集してから Tab でブロック内へ移る', async ( { page } ) => {
+	await login( page );
+	await enter( page );
+	await open( page );
+	const code = editor( page );
+	await code.fill( '/* 既存 */' );
+	await code.press( 'End' );
+	await code.press( 'Enter' );
+	const preferences = dialog( page ).getByRole( 'button', { name: 'Preferences', exact: true } );
+	await preferences.click();
+	await dialog( page ).getByLabel( 'Indentation' ).selectOption( '4' );
+	await preferences.click();
+
+	await snippetButton( page ).press( 'Enter' );
+	await expect( snippetMenu( page ) ).toBeVisible();
+	await page.keyboard.press( 'Escape' );
+	await expect( snippetMenu( page ) ).toHaveCount( 0 );
+	await expect( dialog( page ) ).toBeVisible();
+	await expect( code.locator( '.cm-line' ) ).toHaveCount( 2 );
+
+	await snippetButton( page ).press( 'ArrowDown' );
+	await expect( snippetMenu( page ).getByRole( 'menuitem', { name: 'Media query (min-width)' } ) ).toBeFocused();
+	await page.keyboard.press( 'Enter' );
+	await expect( code ).toBeFocused();
+	await page.keyboard.insertText( '900px' );
+	await page.keyboard.press( 'Tab' );
+	await page.keyboard.insertText( '/* 内側 */' );
+	await expect( code.locator( '.cm-line' ) ).toHaveText( [
+		'/* 既存 */', '@media (min-width: 900px) {', '/* 内側 */', '}',
+	] );
+	expect( await code.locator( '.cm-line' ).nth( 2 ).textContent() ).toBe( '    /* 内側 */' );
+
+	await code.press( 'ControlOrMeta+a' );
+	await snippetButton( page ).click();
+	await snippetMenu( page ).getByRole( 'menuitem', { name: 'Media query (max-width)' } ).click();
+	await expect( code ).toBeFocused();
+	await page.keyboard.insertText( '600px' );
+	await page.keyboard.press( 'Tab' );
+	await page.keyboard.insertText( '/* 最大幅 */' );
+	await expect( code ).toContainText( '/* 既存 */' );
+	await expect( code ).toContainText( '@media (max-width: 600px) {' );
+	await expect( code ).toContainText( '/* 最大幅 */' );
+
+	await code.press( 'End' );
+	await code.press( 'Enter' );
+	const before = await code.locator( '.cm-line' ).allTextContents();
+	await snippetButton( page ).click();
+	await snippetMenu( page ).getByRole( 'menuitem', { name: 'Media query (min-width)' } ).click();
+	await dialog( page ).getByRole( 'button', { name: 'Undo', exact: true } ).click();
+	expect( await code.locator( '.cm-line' ).allTextContents() ).toEqual( before );
+} );
+
+test( '個人スニペットを登録・編集・削除し、草稿と標準保存を独立して扱う', async ( { page } ) => {
+	const name = `個人スニペット ${ Date.now() }`;
+	const updatedName = `${ name } 更新`;
+	const css = String.raw`/* 日本語とバックスラッシュ */
+body { --od-snippet-e2e: "\2605"; }`;
+	await login( page );
+	await enter( page );
+	const color = await setEditedStyles( page, original );
+	await open( page );
+	const cssWrites: string[] = [];
+	page.on( 'request', ( request ) => {
+		if ( /global-styles/.test( request.url() ) && request.method() === 'POST' ) {
+			cssWrites.push( request.url() );
+		}
+	} );
+	let manager = await manageSnippets( page );
+	await manager.getByRole( 'textbox', { name: 'Snippet name' } ).fill( name );
+	await manager.getByRole( 'textbox', { name: 'Snippet CSS' } ).fill( css );
+	await manager.getByRole( 'button', { name: 'Save snippet' } ).click();
+	await expect( manager.getByRole( 'button', { name: 'Delete snippet' } ) ).toBeEnabled();
+
+	await page.reload();
+	await expect( launcher( page ) ).toBeVisible();
+	await setEditedStyles( page, original );
+	await open( page );
+	manager = await manageSnippets( page );
+	const choices = manager.getByRole( 'combobox', { name: 'Snippet', exact: true } );
+	await choices.selectOption( { label: name } );
+	await expect( manager.getByRole( 'textbox', { name: 'Snippet CSS' } ) ).toHaveValue( css );
+	await manager.getByRole( 'textbox', { name: 'Snippet name' } ).fill( updatedName );
+	const saveSnippet = manager.getByRole( 'button', { name: 'Save snippet' } );
+	await saveSnippet.click();
+	await expect( choices.getByRole( 'option', { name: updatedName, exact: true } ) ).toHaveCount( 1 );
+	await page.keyboard.press( 'Escape' );
+	await expect( manager ).toHaveCount( 0 );
+	await expect( dialog( page ) ).toBeVisible();
+
+	const code = editor( page );
+	await code.press( 'End' );
+	await code.press( 'Enter' );
+	await snippetButton( page ).click();
+	await snippetMenu( page ).getByRole( 'menuitem', { name: updatedName, exact: true } ).click();
+	await expect( code ).toBeFocused();
+	expect( await code.locator( '.cm-line' ).allTextContents() ).toEqual( [ original, ...css.split( '\n' ) ] );
+	expect( ( await editedStyles( page ) ).css ).toBe( original );
+
+	manager = await manageSnippets( page );
+	await manager.getByRole( 'combobox', { name: 'Snippet', exact: true } ).selectOption( { label: updatedName } );
+	await expect( manager.getByRole( 'textbox', { name: 'Snippet CSS' } ) ).toHaveValue( css );
+	await manager.getByRole( 'button', { name: 'Delete snippet' } ).click();
+	await expect( manager.getByRole( 'option', { name: updatedName, exact: true } ) ).toHaveCount( 0 );
+	await page.keyboard.press( 'Escape' );
+	await dialog( page ).getByRole( 'button', { name: 'Apply', exact: true } ).click();
+	expect( ( await editedStyles( page ) ).css ).toBe( `${ original }\n${ css }` );
+	expect( ( await editedStyles( page ) ).color ).toEqual( color );
+	expect( cssWrites ).toEqual( [] );
+
+	const save = page.getByRole( 'button', { name: 'Save', exact: true } );
+	await save.first().click();
+	const confirmation = page.getByRole( 'button', { name: /Save changes|^Save$/ } ).last();
+	if ( await confirmation.isVisible() && await confirmation.isEnabled() ) {
+		await confirmation.click();
+	}
+	await expect.poll( () => cssWrites.length ).toBeGreaterThan( 0 );
+	await expect( save.first() ).toBeDisabled();
+	await page.reload();
+	await expect( launcher( page ) ).toBeVisible();
+	await open( page );
+	await expect( editor( page ) ).toContainText( '--od-snippet-e2e' );
+	manager = await manageSnippets( page );
+	await expect( manager.getByRole( 'option', { name: updatedName, exact: true } ) ).toHaveCount( 0 );
+} );
