@@ -4,7 +4,7 @@ Tags: css, site editor, global styles
 Requires at least: 7.1.5
 Tested up to: 7.1.5
 Requires PHP: 8.2
-Stable tag: 0.4.1
+Stable tag: 0.5.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,11 +18,18 @@ Open the Site Editor in edit mode, select the OD CSS Editor toolbar icon, and ch
 
 In the post or page block editor, search for “OD CSS Editor — Site-wide Additional CSS” in the Command Palette. The editor previews the change and lists it under Global Styles in the WordPress save confirmation.
 
+Use Insert snippet to add a media query or a saved snippet at the cursor. Choose Manage snippets to save reusable CSS for your account on the current site.
+
 == Installation ==
 
 Install the ZIP from GitHub Releases and activate the plugin. Use a block theme and an account with permission to edit Additional CSS.
 
 == Changelog ==
+
+= 0.5.0 =
+* Insert built-in media queries or personal CSS snippets at the cursor.
+* Register, edit, and delete personal snippets for the current site.
+* Suggest root class selectors for blocks rendered in the Site Editor canvas.
 
 = 0.4.1 =
 * Show where the editor will appear with an icon for each layout option.
